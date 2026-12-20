@@ -65,7 +65,20 @@ class ApiError extends Error {
   }
 }
 
-const getMutationError = (result: unknown, status: number) => {
+interface MutationErrorDetails {
+  code?: string;
+  id?: string;
+  message: string;
+  status?: OperationResult['status'];
+}
+
+/**
+ * Extracts user-facing details and operation metadata from a failed mutation response.
+ * @param result - Parsed response body from the failed request.
+ * @param status - HTTP response status used for a generic fallback.
+ * @returns Normalized message and optional operation metadata.
+ */
+const getMutationError = (result: unknown, status: number): MutationErrorDetails => {
   const operation =
     result !== null && typeof result === 'object'
       ? (result as unknown as Partial<OperationResult>)
@@ -91,7 +104,7 @@ const getMutationError = (result: unknown, status: number) => {
   const operationCode = operation?.result?.code;
   const readableError = getReadableApiError(apiError);
   const readableOperationCode =
-    typeof operationCode === 'string' ? getReadableApiError(operationCode) : undefined;
+    typeof operationCode === 'string' ? readableApiErrors.get(operationCode) : undefined;
   return {
     code: operationCode,
     id: operation?.operationId,

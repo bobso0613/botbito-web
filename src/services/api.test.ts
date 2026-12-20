@@ -255,6 +255,37 @@ it('maps INVALID_INPUT when the operation has no message', async () => {
   });
 });
 
+it('falls back safely when an operation code has no mapped message', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          operationId: 'operation-stale',
+          status: 'failed',
+          result: { code: 'STALE_OPERATION' },
+        }),
+        { status: 409 }
+      )
+    )
+  );
+
+  await expect(
+    submitSignupAction(
+      'guild-1',
+      'channel-1',
+      'add',
+      { input: '1', char: '', replaceOccupied: false },
+      'revision-1'
+    )
+  ).rejects.toMatchObject({
+    message: 'Request failed with status 409',
+    status: 409,
+    operationCode: 'STALE_OPERATION',
+    operationId: 'operation-stale',
+  });
+});
+
 it('prefers a top-level mutation error message when no special code is present', async () => {
   vi.stubGlobal(
     'fetch',
