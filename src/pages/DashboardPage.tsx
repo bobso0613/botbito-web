@@ -83,6 +83,7 @@ export const DashboardPage = ({ requiresGuildSelection = false }: DashboardPageP
     <DashboardContent
       guild={selectedGuild}
       userDisplayName={user?.displayName}
+      userId={user?.id}
       summary={summary}
       payouts={payouts}
       signups={signups}

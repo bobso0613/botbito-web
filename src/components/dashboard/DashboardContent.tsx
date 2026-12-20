@@ -148,13 +148,13 @@ const SignupSection = ({
   data,
   reload,
   onUnauthorized,
-  currentUserDisplayName,
+  currentUserId,
 }: {
   guildId: string;
   data: GuildDashboardSignups;
   reload: () => void;
   onUnauthorized: () => void;
-  currentUserDisplayName?: string;
+  currentUserId?: string;
 }) => (
   <DashboardCard id="signups" title="Active signups">
     {data.signups.length > 0 ? (
@@ -178,7 +178,7 @@ const SignupSection = ({
               signup={signup}
               onChanged={reload}
               onUnauthorized={onUnauthorized}
-              currentUserDisplayName={currentUserDisplayName}
+              currentUserId={currentUserId}
             />
           </article>
         ))}
@@ -316,6 +316,7 @@ const SettingsSection = ({
 export interface DashboardContentProps {
   guild: BotbitoGuild;
   userDisplayName?: string;
+  userId?: string;
   summary: DashboardSectionState<GuildDashboardSummary>;
   payouts: DashboardSectionState<GuildDashboardPayouts>;
   signups: DashboardSectionState<GuildDashboardSignups>;
@@ -330,6 +331,7 @@ export interface DashboardContentProps {
  * @param props - Dashboard section states and authenticated guild context.
  * @param props.guild - Selected authenticated guild used for permissions and mutations.
  * @param props.userDisplayName - Authenticated user's display name.
+ * @param props.userId - Authenticated user's Discord identifier.
  * @param props.summary - Guild summary request state.
  * @param props.payouts - Payout request state.
  * @param props.signups - Signup request state.
@@ -342,6 +344,7 @@ export interface DashboardContentProps {
 export const DashboardContent = ({
   guild,
   userDisplayName,
+  userId,
   summary,
   payouts,
   signups,
@@ -386,7 +389,7 @@ export const DashboardContent = ({
             data={data}
             reload={refreshSignupsAndExports}
             onUnauthorized={onUnauthorized}
-            currentUserDisplayName={userDisplayName}
+            currentUserId={userId}
           />
         )}
       </DashboardResource>

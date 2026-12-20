@@ -91,10 +91,17 @@ const mutate = async <T>(path: string, method: 'POST' | 'PATCH', body: unknown):
       result !== null && typeof result === 'object'
         ? (result as unknown as Partial<OperationResult>)
         : null;
-    const message =
-      Boolean(operation?.result) && typeof operation?.result === 'object'
-        ? operation.result.message
-        : undefined;
+    let message: string | undefined;
+    if (
+      typeof result === 'object' &&
+      result !== null &&
+      'message' in result &&
+      typeof result.message === 'string'
+    ) {
+      message = result.message;
+    } else if (Boolean(operation?.result) && typeof operation?.result === 'object') {
+      message = operation.result.message;
+    }
     const apiError =
       typeof result === 'object' &&
       result !== null &&

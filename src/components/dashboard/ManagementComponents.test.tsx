@@ -146,13 +146,15 @@ describe('SignupManager occupied-slot replacement', () => {
           number: 1,
           role: 'DPS',
           signupDisplayName: 'Alice',
+          signupUserId: 'user-1',
           charNote: null,
           isTbc: false,
         },
         {
           number: 2,
           role: 'Support',
-          signupDisplayName: 'Alice',
+          signupDisplayName: 'Server nickname',
+          signupUserId: 'user-1',
           charNote: null,
           isTbc: false,
         },
@@ -164,7 +166,7 @@ describe('SignupManager occupied-slot replacement', () => {
         guildId="guild-1"
         signup={ownSlots}
         onChanged={vi.fn()}
-        currentUserDisplayName="Alice"
+        currentUserId="user-1"
       />
     );
     await user.click(screen.getByText('Manage signup'));
@@ -183,7 +185,9 @@ describe('SignupManager occupied-slot replacement', () => {
       )
     );
   });
+});
 
+describe('SignupManager replacement confirmation', () => {
   it('requires confirmation before replacing another users occupied slot', async () => {
     vi.mocked(window.confirm).mockReturnValue(false);
     const occupiedSlot = {
@@ -192,7 +196,16 @@ describe('SignupManager occupied-slot replacement', () => {
         {
           number: 1,
           role: 'DPS',
+          signupDisplayName: 'Alice',
+          signupUserId: 'user-2',
+          charNote: null,
+          isTbc: false,
+        },
+        {
+          number: 2,
+          role: 'Support',
           signupDisplayName: 'Bob',
+          signupUserId: 'user-2',
           charNote: null,
           isTbc: false,
         },
@@ -203,18 +216,70 @@ describe('SignupManager occupied-slot replacement', () => {
         guildId="guild-1"
         signup={occupiedSlot}
         onChanged={vi.fn()}
-        currentUserDisplayName="Alice"
+        currentUserId="user-1"
       />
     );
     fireEvent.click(screen.getByText('Manage signup'));
     fireEvent.change(screen.getByLabelText('Slot or reserve'), {
-      target: { value: '1' },
+      target: { value: '1, ,2' },
     });
     fireEvent.click(screen.getByLabelText(/Replace occupied/));
     fireEvent.submit(screen.getByLabelText('Slot or reserve').closest('form')!);
 
     expect(window.confirm).toHaveBeenCalled();
     expect(submitSignupAction).not.toHaveBeenCalled();
+  });
+});
+
+describe('SignupManager unavailable ownership data', () => {
+  it('confirms occupied slots when the API does not provide ownership IDs', async () => {
+    vi.mocked(window.confirm).mockReturnValue(false);
+    const legacySlot = {
+      ...signup,
+      slots: [
+        {
+          number: 1,
+          role: 'DPS',
+          signupDisplayName: 'Alice',
+          charNote: null,
+          isTbc: false,
+        },
+      ],
+    };
+    render(
+      <SignupManager
+        guildId="guild-1"
+        signup={legacySlot}
+        onChanged={vi.fn()}
+        currentUserId="user-1"
+      />
+    );
+    fireEvent.click(screen.getByText('Manage signup'));
+    fireEvent.change(screen.getByLabelText('Slot or reserve'), { target: { value: '1' } });
+    fireEvent.click(screen.getByLabelText(/Replace occupied/));
+    fireEvent.submit(screen.getByLabelText('Slot or reserve').closest('form')!);
+
+    expect(window.confirm).toHaveBeenCalled();
+    expect(submitSignupAction).not.toHaveBeenCalled();
+  });
+
+  it('reloads auth after a signup action returns 401', async () => {
+    const onUnauthorized = vi.fn();
+    vi.mocked(submitSignupAction).mockRejectedValue(new ApiError('Session expired', 401));
+    const user = userEvent.setup();
+    render(
+      <SignupManager
+        guildId="guild-1"
+        signup={signup}
+        onChanged={vi.fn()}
+        onUnauthorized={onUnauthorized}
+      />
+    );
+    await user.click(screen.getByText('Manage signup'));
+    await user.type(screen.getByLabelText('Slot or reserve'), '1');
+    await user.click(screen.getByRole('button', { name: 'Add me' }));
+
+    await waitFor(() => expect(onUnauthorized).toHaveBeenCalled());
   });
 });
 

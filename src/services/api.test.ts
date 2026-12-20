@@ -172,6 +172,28 @@ it('loads guilds and constructs each mutation endpoint', async () => {
   );
 });
 
+it('prefers a top-level mutation error message', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          error: 'BOT_OPERATION_SERVICE_UNAVAILABLE',
+          message: 'Botbito operation service is restarting.',
+        }),
+        { status: 503 }
+      )
+    )
+  );
+
+  await expect(submitExportAction('guild-1', 'thread-1', 'resyncexport', {})).rejects.toMatchObject(
+    {
+      message: 'Botbito operation service is restarting.',
+      status: 503,
+    }
+  );
+});
+
 it('preserves operation details for manual-review responses', async () => {
   vi.stubGlobal(
     'fetch',

@@ -13,8 +13,8 @@ export interface SignupManagerProps {
   onChanged: () => void;
   /** Reloads authentication when a mutation reports an expired session. */
   onUnauthorized?: () => void;
-  /** Authenticated display name used to identify the user's occupied slots. */
-  currentUserDisplayName?: string;
+  /** Authenticated Discord user ID used to identify the user's occupied slots. */
+  currentUserId?: string;
 }
 
 const fieldClass =
@@ -271,23 +271,26 @@ const SignupSetup = ({
 const hasAnotherUsersOccupiedSlot = (
   signup: SignupSheetSummary,
   position: string,
-  currentUserDisplayName: string | undefined
+  currentUserId: string | undefined
 ): boolean => {
-  const match = /^\d+(?:\s*,\s*\d+)*/.exec(position.trim());
-  if (
-    match === null ||
-    match[0] === '' ||
-    currentUserDisplayName === undefined ||
-    currentUserDisplayName === ''
-  )
+  const positionInput = /^\d(?:[\d\s,]*\d)?/.exec(position.trim())?.[0];
+  if (positionInput === undefined || positionInput === '' || currentUserId === undefined)
     return true;
-  const selectedNumbers = new Set(match[0].split(',').map((number) => Number(number.trim())));
+  const selectedNumbers = new Set(
+    positionInput
+      .split(',')
+      .map((part) => part.trim())
+      .filter((part) => part !== '')
+      .map(Number)
+  );
   return signup.slots.some(
     (slot) =>
       selectedNumbers.has(slot.number) &&
       slot.signupDisplayName !== null &&
       slot.signupDisplayName !== '' &&
-      slot.signupDisplayName !== currentUserDisplayName
+      (slot.signupUserId === undefined ||
+        slot.signupUserId === null ||
+        slot.signupUserId !== currentUserId)
   );
 };
 
@@ -378,7 +381,7 @@ const useSignupActions = ({
  * @param props.signup - Signup snapshot and optimistic-concurrency token.
  * @param props.onChanged - Refresh callback invoked after a successful mutation.
  * @param props.onUnauthorized - Reloads authentication after a 401 mutation response.
- * @param props.currentUserDisplayName - Authenticated name used for occupied-slot ownership.
+ * @param props.currentUserId - Authenticated Discord ID used for occupied-slot ownership.
  * @returns The expandable signup-management controls and inline operation state.
  */
 export const SignupManager = ({
@@ -386,7 +389,7 @@ export const SignupManager = ({
   signup,
   onChanged,
   onUnauthorized,
-  currentUserDisplayName,
+  currentUserId,
 }: SignupManagerProps) => {
   const [position, setPosition] = useState('');
   const [charNote, setCharNote] = useState('');
@@ -415,7 +418,7 @@ export const SignupManager = ({
     event.preventDefault();
     if (
       replaceOccupied &&
-      hasAnotherUsersOccupiedSlot(signup, position, currentUserDisplayName) &&
+      hasAnotherUsersOccupiedSlot(signup, position, currentUserId) &&
       !window.confirm('Replace any occupied selected slots with your signup?')
     ) {
       return;

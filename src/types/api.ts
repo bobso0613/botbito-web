@@ -47,6 +47,8 @@ export interface SignupSlot {
   role: string;
   /** Signup owner's display name, or `null` for an empty slot. */
   signupDisplayName: string | null;
+  /** Signup owner's Discord user ID, when supplied by the web API. */
+  signupUserId?: string | null;
   /** Character-specific note, or `null` when none is set. */
   charNote: string | null;
   /** Whether the signup is marked tentative ("TBC"). */
