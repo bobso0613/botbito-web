@@ -59,7 +59,7 @@ const DashboardResource = <T,>({
     );
   }
   return (
-    <>
+    <div className="space-y-2">
       {children(state.data)}
       {state.error !== null && (
         <div
@@ -75,7 +75,7 @@ const DashboardResource = <T,>({
       {state.loading && (
         <output className="block text-sm text-slate-400">Refreshing {title.toLowerCase()}…</output>
       )}
-    </>
+    </div>
   );
 };
 
@@ -100,10 +100,12 @@ const PayoutSection = ({
   guild,
   data,
   reload,
+  onUnauthorized,
 }: {
   guild: BotbitoGuild;
   data: GuildDashboardPayouts;
   reload: () => void;
+  onUnauthorized: () => void;
 }) => (
   <DashboardCard id="payouts" title="Payout summary">
     <div className="mb-5 grid gap-4 sm:grid-cols-3">
@@ -135,7 +137,9 @@ const PayoutSection = ({
     ) : (
       <PlaceholderDetails message="No payout rows are currently visible." />
     )}
-    {guild.isPayoutEnabled ? <PayoutReleaseManager guildId={guild.id} onChanged={reload} /> : null}
+    {guild.isPayoutEnabled ? (
+      <PayoutReleaseManager guildId={guild.id} onChanged={reload} onUnauthorized={onUnauthorized} />
+    ) : null}
   </DashboardCard>
 );
 
@@ -143,10 +147,14 @@ const SignupSection = ({
   guildId,
   data,
   reload,
+  onUnauthorized,
+  currentUserDisplayName,
 }: {
   guildId: string;
   data: GuildDashboardSignups;
   reload: () => void;
+  onUnauthorized: () => void;
+  currentUserDisplayName?: string;
 }) => (
   <DashboardCard id="signups" title="Active signups">
     {data.signups.length > 0 ? (
@@ -165,7 +173,13 @@ const SignupSection = ({
             {signup.notes !== null && signup.notes !== '' && (
               <p className="mt-3 whitespace-pre-wrap text-sm text-slate-400">{signup.notes}</p>
             )}
-            <SignupManager guildId={guildId} signup={signup} onChanged={reload} />
+            <SignupManager
+              guildId={guildId}
+              signup={signup}
+              onChanged={reload}
+              onUnauthorized={onUnauthorized}
+              currentUserDisplayName={currentUserDisplayName}
+            />
           </article>
         ))}
       </div>
@@ -226,10 +240,12 @@ const ExportHistorySection = ({
   guildId,
   data,
   reload,
+  onUnauthorized,
 }: {
   guildId: string;
   data: GuildDashboardExports;
   reload: () => void;
+  onUnauthorized: () => void;
 }) => (
   <DashboardCard id="exports" title="Export history">
     {data.exports.length > 0 ? (
@@ -243,7 +259,12 @@ const ExportHistorySection = ({
                 ? ''
                 : ` · ${run.finalizationStatus}`}
             </p>
-            <ExportManager guildId={guildId} run={run} onChanged={reload} />
+            <ExportManager
+              guildId={guildId}
+              run={run}
+              onChanged={reload}
+              onUnauthorized={onUnauthorized}
+            />
           </li>
         ))}
       </ul>
@@ -262,10 +283,12 @@ const SettingsSection = ({
   guild,
   data,
   reload,
+  onUnauthorized,
 }: {
   guild: BotbitoGuild;
   data: GuildDashboardSettings;
   reload: () => void;
+  onUnauthorized: () => void;
 }) => (
   <DashboardCard id="settings" title="Guild settings">
     <dl className="space-y-3 text-sm">
@@ -286,7 +309,7 @@ const SettingsSection = ({
         <dd className="text-slate-200">{getCooldownTypesMessage(data)}</dd>
       </div>
     </dl>
-    <SettingsManager guild={guild} data={data} onChanged={reload} />
+    <SettingsManager guild={guild} data={data} onChanged={reload} onUnauthorized={onUnauthorized} />
   </DashboardCard>
 );
 
@@ -299,6 +322,7 @@ export interface DashboardContentProps {
   exports: DashboardSectionState<GuildDashboardExports>;
   stats: DashboardSectionState<GuildDashboardStats>;
   settings: DashboardSectionState<GuildDashboardSettings>;
+  onUnauthorized: () => void;
 }
 
 /**
@@ -312,6 +336,7 @@ export interface DashboardContentProps {
  * @param props.exports - Export request state.
  * @param props.stats - Statistics request state.
  * @param props.settings - Settings request state.
+ * @param props.onUnauthorized - Reloads authentication after an expired-session mutation.
  * @returns Independently loading and retryable dashboard cards.
  */
 export const DashboardContent = ({
@@ -323,6 +348,7 @@ export const DashboardContent = ({
   exports,
   stats,
   settings,
+  onUnauthorized,
 }: DashboardContentProps) => {
   const refreshSignupsAndExports = () => {
     signups.reload();
@@ -344,11 +370,24 @@ export const DashboardContent = ({
         {(data) => <DashboardHeader guild={data.guild} userDisplayName={userDisplayName} />}
       </DashboardResource>
       <DashboardResource id="payouts" title="Payout summary" state={payouts}>
-        {(data) => <PayoutSection guild={guild} data={data} reload={refreshPayoutsAndStats} />}
+        {(data) => (
+          <PayoutSection
+            guild={guild}
+            data={data}
+            reload={refreshPayoutsAndStats}
+            onUnauthorized={onUnauthorized}
+          />
+        )}
       </DashboardResource>
       <DashboardResource id="signups" title="Active signups" state={signups}>
         {(data) => (
-          <SignupSection guildId={guild.id} data={data} reload={refreshSignupsAndExports} />
+          <SignupSection
+            guildId={guild.id}
+            data={data}
+            reload={refreshSignupsAndExports}
+            onUnauthorized={onUnauthorized}
+            currentUserDisplayName={userDisplayName}
+          />
         )}
       </DashboardResource>
       <DashboardResource title="Statistics" state={stats}>
@@ -361,11 +400,19 @@ export const DashboardContent = ({
               guildId={guild.id}
               data={data}
               reload={refreshExportsPayoutsAndStats}
+              onUnauthorized={onUnauthorized}
             />
           )}
         </DashboardResource>
         <DashboardResource id="settings" title="Guild settings" state={settings}>
-          {(data) => <SettingsSection guild={guild} data={data} reload={settings.reload} />}
+          {(data) => (
+            <SettingsSection
+              guild={guild}
+              data={data}
+              reload={settings.reload}
+              onUnauthorized={onUnauthorized}
+            />
+          )}
         </DashboardResource>
       </div>
     </div>

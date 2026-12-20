@@ -99,6 +99,15 @@ it('maps known API error codes to readable messages', async () => {
   });
 });
 
+it('does not interpret inherited object keys as API error codes', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'toString' }), { status: 500 }))
+  );
+
+  await expect(getCurrentUser()).rejects.toMatchObject({ message: 'toString', status: 500 });
+});
+
 it('submits revision-aware signup actions with idempotency and cookies', async () => {
   const fetchMock = vi.fn().mockResolvedValue(
     new Response(

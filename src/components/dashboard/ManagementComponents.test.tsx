@@ -6,6 +6,7 @@ import type { ExportSummary, GuildDashboard, SignupSheetSummary } from '@/types/
 
 import type * as ApiModule from '../../services/api';
 import {
+  ApiError,
   submitExportAction,
   submitPayoutRelease,
   submitSignupAction,
@@ -134,10 +135,77 @@ describe('SignupManager', () => {
     await waitFor(() => expect(submitSignupExport).toHaveBeenCalled());
     expect(onChanged).toHaveBeenCalledTimes(2);
   });
+});
 
-  it('requires confirmation before replacing an occupied slot', async () => {
+describe('SignupManager occupied-slot replacement', () => {
+  it('does not confirm when selected occupied slots all belong to the current user', async () => {
+    const ownSlots = {
+      ...signup,
+      slots: [
+        {
+          number: 1,
+          role: 'DPS',
+          signupDisplayName: 'Alice',
+          charNote: null,
+          isTbc: false,
+        },
+        {
+          number: 2,
+          role: 'Support',
+          signupDisplayName: 'Alice',
+          charNote: null,
+          isTbc: false,
+        },
+      ],
+    };
+    const user = userEvent.setup();
+    render(
+      <SignupManager
+        guildId="guild-1"
+        signup={ownSlots}
+        onChanged={vi.fn()}
+        currentUserDisplayName="Alice"
+      />
+    );
+    await user.click(screen.getByText('Manage signup'));
+    await user.type(screen.getByLabelText('Slot or reserve'), '1, 2');
+    await user.click(screen.getByLabelText(/Replace occupied/));
+    await user.click(screen.getByRole('button', { name: 'Add me' }));
+
+    expect(window.confirm).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(submitSignupAction).toHaveBeenCalledWith(
+        'guild-1',
+        'channel-1',
+        'add',
+        { input: '1, 2', char: '', replaceOccupied: true },
+        'revision-1'
+      )
+    );
+  });
+
+  it('requires confirmation before replacing another users occupied slot', async () => {
     vi.mocked(window.confirm).mockReturnValue(false);
-    render(<SignupManager guildId="guild-1" signup={signup} onChanged={vi.fn()} />);
+    const occupiedSlot = {
+      ...signup,
+      slots: [
+        {
+          number: 1,
+          role: 'DPS',
+          signupDisplayName: 'Bob',
+          charNote: null,
+          isTbc: false,
+        },
+      ],
+    };
+    render(
+      <SignupManager
+        guildId="guild-1"
+        signup={occupiedSlot}
+        onChanged={vi.fn()}
+        currentUserDisplayName="Alice"
+      />
+    );
     fireEvent.click(screen.getByText('Manage signup'));
     fireEvent.change(screen.getByLabelText('Slot or reserve'), {
       target: { value: '1' },
@@ -145,6 +213,7 @@ describe('SignupManager', () => {
     fireEvent.click(screen.getByLabelText(/Replace occupied/));
     fireEvent.submit(screen.getByLabelText('Slot or reserve').closest('form')!);
 
+    expect(window.confirm).toHaveBeenCalled();
     expect(submitSignupAction).not.toHaveBeenCalled();
   });
 });
@@ -167,6 +236,24 @@ describe('ExportManager', () => {
     expect(window.confirm).toHaveBeenCalled();
   });
 
+  it('reloads auth after an expired-session action error', async () => {
+    const onUnauthorized = vi.fn();
+    vi.mocked(submitExportAction).mockRejectedValue(new ApiError('Session expired', 401));
+    const user = userEvent.setup();
+    render(
+      <ExportManager
+        guildId="guild-1"
+        run={run}
+        onChanged={vi.fn()}
+        onUnauthorized={onUnauthorized}
+      />
+    );
+    await user.click(screen.getByText('Manage payout thread'));
+    await user.click(screen.getByRole('button', { name: 'Resync' }));
+
+    await waitFor(() => expect(onUnauthorized).toHaveBeenCalled());
+  });
+
   it('does not render without a Discord thread', () => {
     const { container } = render(
       <ExportManager guildId="guild-1" run={{ ...run, threadId: null }} onChanged={vi.fn()} />
@@ -176,6 +263,21 @@ describe('ExportManager', () => {
 });
 
 describe('PayoutReleaseManager', () => {
+  it('reloads auth after an expired-session release error', async () => {
+    const onUnauthorized = vi.fn();
+    vi.mocked(submitPayoutRelease).mockRejectedValue(new ApiError('Session expired', 401));
+    const user = userEvent.setup();
+    render(
+      <PayoutReleaseManager guildId="guild-1" onChanged={vi.fn()} onUnauthorized={onUnauthorized} />
+    );
+    await user.click(screen.getByText(/Release shares/));
+    await user.type(screen.getByLabelText('Recipient Discord user ID'), 'user-2');
+    await user.type(screen.getByLabelText('Discord output channel ID'), 'channel-2');
+    await user.click(screen.getByRole('button', { name: /Release and post/ }));
+
+    await waitFor(() => expect(onUnauthorized).toHaveBeenCalled());
+  });
+
   it('submits the release with a Discord output channel', async () => {
     const onChanged = vi.fn();
     const user = userEvent.setup();
@@ -193,6 +295,23 @@ describe('PayoutReleaseManager', () => {
 });
 
 describe('SettingsManager', () => {
+  it('reloads auth after an expired-session settings error', async () => {
+    const onUnauthorized = vi.fn();
+    vi.mocked(updateGuildSettings).mockRejectedValue(new ApiError('Session expired', 401));
+    const user = userEvent.setup();
+    render(
+      <SettingsManager
+        guild={dashboard.guild}
+        data={{ settings: dashboard.settings }}
+        onChanged={vi.fn()}
+        onUnauthorized={onUnauthorized}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: 'Save setting' }));
+
+    await waitFor(() => expect(onUnauthorized).toHaveBeenCalled());
+  });
+
   it('submits payout-channel and advanced patches', async () => {
     const onChanged = vi.fn();
     const user = userEvent.setup();

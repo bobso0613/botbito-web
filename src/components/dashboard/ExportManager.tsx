@@ -127,16 +127,19 @@ const ExportStatusActions = ({
  * @param props.guildId - Discord guild identifier used for mutations.
  * @param props.run - Export snapshot whose thread is managed.
  * @param props.onChanged - Refresh callback invoked after each successful action.
+ * @param props.onUnauthorized - Reloads authentication after a 401 mutation response.
  * @returns The management disclosure, or `null` for an unthreaded export.
  */
 export const ExportManager = ({
   guildId,
   run,
   onChanged,
+  onUnauthorized,
 }: {
   guildId: string;
   run: ExportSummary;
   onChanged: () => void;
+  onUnauthorized?: () => void;
 }) => {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<'ready' | 'done-no-share' | 'cancelled'>('ready');
@@ -161,6 +164,9 @@ export const ExportManager = ({
       onChanged();
     } catch (operationError) {
       let detail = 'The payout action failed.';
+      if (operationError instanceof ApiError && operationError.status === 401) {
+        onUnauthorized?.();
+      }
       if (
         operationError instanceof ApiError &&
         operationError.operationStatus === 'manual-review'

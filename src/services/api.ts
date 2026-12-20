@@ -12,13 +12,18 @@ import type {
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 const operationKeys = new Map<string, string>();
-const readableApiErrors: Record<string, string> = {
-  GUILD_SETTINGS_NOT_FOUND: 'Guild settings are not available yet.',
-  OAUTH_REVALIDATION_FAILED: 'Your Discord session could not be refreshed. Sign in again.',
-  UNAUTHENTICATED: 'Your Discord session has expired. Sign in again.',
-};
+const readableApiErrors = new Map<string, string>([
+  ['ADMINISTRATOR_REQUIRED', 'Administrator permission is required for this action.'],
+  ['BOT_OPERATION_SERVICE_UNAVAILABLE', 'Botbito is temporarily unable to process this action.'],
+  ['GUILD_FORBIDDEN', 'This Discord server is not available for your account.'],
+  ['GUILD_SETTINGS_NOT_FOUND', 'Guild settings are not available yet.'],
+  ['INTERNAL_ERROR', 'Botbito could not complete this request. Try again.'],
+  ['OAUTH_REVALIDATION_FAILED', 'Your Discord session could not be refreshed. Sign in again.'],
+  ['OPERATION_ID_CONFLICT', 'This operation conflicts with an existing request.'],
+  ['UNAUTHENTICATED', 'Your Discord session has expired. Sign in again.'],
+]);
 
-const getReadableApiError = (message: string) => readableApiErrors[message] ?? message;
+const getReadableApiError = (message: string) => readableApiErrors.get(message) ?? message;
 
 /**
  * Error returned when the Botbito API responds with a non-success status.

@@ -89,6 +89,7 @@ export const DashboardPage = ({ requiresGuildSelection = false }: DashboardPageP
       exports={exports}
       stats={stats}
       settings={settings}
+      onUnauthorized={() => void reload()}
     />
   );
 };

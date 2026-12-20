@@ -1,6 +1,6 @@
 import { type SyntheticEvent, useState } from 'react';
 
-import { updateGuildSettings } from '../../services/api';
+import { ApiError, updateGuildSettings } from '../../services/api';
 import type { BotbitoGuild, GuildDashboardSettings } from '../../types/api';
 import { ActionMessage } from '../ActionMessage';
 
@@ -13,6 +13,7 @@ interface SettingsManagerProps {
   guild: BotbitoGuild;
   data: GuildDashboardSettings;
   onChanged: () => void;
+  onUnauthorized?: () => void;
 }
 
 /**
@@ -26,9 +27,15 @@ interface SettingsManagerProps {
  * @param props.guild - Guild identity and permission state.
  * @param props.data - Settings-section response.
  * @param props.onChanged - Refresh callback invoked after a successful save.
+ * @param props.onUnauthorized - Reloads authentication after a 401 mutation response.
  * @returns The settings form, or `null` for a non-administrator.
  */
-export const SettingsManager = ({ guild, data, onChanged }: SettingsManagerProps) => {
+export const SettingsManager = ({
+  guild,
+  data,
+  onChanged,
+  onUnauthorized,
+}: SettingsManagerProps) => {
   const [channelId, setChannelId] = useState(data.settings.payoutChannelId ?? '');
   const [busy, setBusy] = useState(false);
   const [advancedPatch, setAdvancedPatch] = useState('');
@@ -51,6 +58,7 @@ export const SettingsManager = ({ guild, data, onChanged }: SettingsManagerProps
       setMessage(`Guild setting saved by Botbito (${result.operationId}).`);
       onChanged();
     } catch (operationError) {
+      if (operationError instanceof ApiError && operationError.status === 401) onUnauthorized?.();
       setError(
         operationError instanceof Error ? operationError.message : 'The setting update failed.'
       );

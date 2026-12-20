@@ -14,6 +14,8 @@ import {
   getGuildDashboardSignups,
   getGuildDashboardStats,
   getGuildDashboardSummary,
+  submitExportAction,
+  submitPayoutRelease,
   submitSignupExport,
 } from '../services/api';
 import { DashboardPage } from './DashboardPage';
@@ -43,6 +45,8 @@ vi.mock('../services/api', async (importOriginal) => {
     getGuildDashboardExports: vi.fn(),
     getGuildDashboardStats: vi.fn(),
     getGuildDashboardSettings: vi.fn(),
+    submitExportAction: vi.fn(),
+    submitPayoutRelease: vi.fn(),
     submitSignupExport: vi.fn(),
   };
 });
@@ -126,6 +130,25 @@ const renderPage = (path = '/guilds/guild-1') =>
     </MemoryRouter>
   );
 
+const operationResult = {
+  operationId: 'operation-1',
+  status: 'succeeded' as const,
+  result: {},
+  audit: {
+    actor: {
+      userId: 'user-1',
+      username: 'alice',
+      displayName: 'Alice',
+      avatarUrl: null,
+      owner: false,
+      permissions: '0',
+    },
+    guildId: 'guild-1',
+    type: 'dashboard-mutation',
+    completedAt: '2026-01-01T00:00:00.000Z',
+  },
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   auth.guilds = [guild.guild];
@@ -135,24 +158,9 @@ beforeEach(() => {
   vi.mocked(getGuildDashboardExports).mockResolvedValue({ exports: guild.exports });
   vi.mocked(getGuildDashboardStats).mockResolvedValue({ stats: guild.stats });
   vi.mocked(getGuildDashboardSettings).mockResolvedValue({ settings: guild.settings });
-  vi.mocked(submitSignupExport).mockResolvedValue({
-    operationId: 'operation-1',
-    status: 'succeeded',
-    result: {},
-    audit: {
-      actor: {
-        userId: 'user-1',
-        username: 'alice',
-        displayName: 'Alice',
-        avatarUrl: null,
-        owner: false,
-        permissions: '0',
-      },
-      guildId: 'guild-1',
-      type: 'signup-export',
-      completedAt: '2026-01-01T00:00:00.000Z',
-    },
-  });
+  vi.mocked(submitExportAction).mockResolvedValue(operationResult);
+  vi.mocked(submitPayoutRelease).mockResolvedValue(operationResult);
+  vi.mocked(submitSignupExport).mockResolvedValue(operationResult);
 });
 
 describe('DashboardPage', () => {
@@ -210,7 +218,9 @@ describe('DashboardPage', () => {
 
     await waitFor(() => expect(auth.reload).toHaveBeenCalled());
   });
+});
 
+describe('DashboardPage mutation refreshes', () => {
   it('refreshes signups and exports after publishing a signup export', async () => {
     const user = userEvent.setup();
     renderPage();
@@ -230,5 +240,73 @@ describe('DashboardPage', () => {
     });
     expect(getGuildDashboardPayouts).not.toHaveBeenCalled();
     expect(getGuildDashboardStats).not.toHaveBeenCalled();
+  });
+
+  it('refreshes exports, payouts, and stats after an export action in one grid cell', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Test Guild');
+    vi.mocked(getGuildDashboardExports).mockClear();
+    vi.mocked(getGuildDashboardPayouts).mockClear();
+    vi.mocked(getGuildDashboardStats).mockClear();
+    let resolveExports!: (value: { exports: GuildDashboard['exports'] }) => void;
+    vi.mocked(getGuildDashboardExports).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveExports = resolve;
+        })
+    );
+
+    await user.click(screen.getByText('Manage payout thread'));
+    await user.click(screen.getByRole('button', { name: 'Resync' }));
+
+    const refreshing = await screen.findByText('Refreshing export history…');
+    const resourceCell = screen.getByText('Export history').closest('section')?.parentElement;
+    expect(resourceCell?.contains(refreshing)).toBe(true);
+    expect(resourceCell?.parentElement?.children).toHaveLength(2);
+    await waitFor(() => {
+      expect(getGuildDashboardExports).toHaveBeenCalledTimes(1);
+      expect(getGuildDashboardPayouts).toHaveBeenCalledTimes(1);
+      expect(getGuildDashboardStats).toHaveBeenCalledTimes(1);
+    });
+    resolveExports({ exports: guild.exports });
+  });
+});
+
+describe('DashboardPage payout mutations', () => {
+  it('refreshes payouts and stats after releasing shares', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Test Guild');
+    vi.mocked(getGuildDashboardPayouts).mockClear();
+    vi.mocked(getGuildDashboardStats).mockClear();
+
+    await user.click(screen.getByText(/Release shares/));
+    await user.type(screen.getByLabelText('Recipient Discord user ID'), 'user-2');
+    await user.type(screen.getByLabelText('Discord output channel ID'), 'channel-2');
+    await user.click(screen.getByRole('button', { name: /Release and post/ }));
+
+    await waitFor(() => {
+      expect(getGuildDashboardPayouts).toHaveBeenCalledTimes(1);
+      expect(getGuildDashboardStats).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('reloads auth when a mutation returns 401', async () => {
+    vi.mocked(submitSignupExport).mockRejectedValue(
+      new ApiError('Your Discord session has expired. Sign in again.', 401)
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Test Guild');
+
+    await user.click(screen.getByText('Manage signup'));
+    await user.type(screen.getByLabelText('Vendor name'), 'Vendor');
+    await user.click(screen.getByRole('button', { name: 'Export roster' }));
+
+    await waitFor(() => expect(auth.reload).toHaveBeenCalled());
+    expect(
+      screen.getByText('Your Discord session has expired. Sign in again.')
+    ).toBeInTheDocument();
   });
 });

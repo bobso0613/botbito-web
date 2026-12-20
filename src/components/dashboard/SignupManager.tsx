@@ -11,6 +11,10 @@ export interface SignupManagerProps {
   signup: SignupSheetSummary;
   /** Reloads dashboard data after a successful mutation. */
   onChanged: () => void;
+  /** Reloads authentication when a mutation reports an expired session. */
+  onUnauthorized?: () => void;
+  /** Authenticated display name used to identify the user's occupied slots. */
+  currentUserDisplayName?: string;
 }
 
 const fieldClass =
@@ -264,11 +268,35 @@ const SignupSetup = ({
   </details>
 );
 
+const hasAnotherUsersOccupiedSlot = (
+  signup: SignupSheetSummary,
+  position: string,
+  currentUserDisplayName: string | undefined
+): boolean => {
+  const match = /^\d+(?:\s*,\s*\d+)*/.exec(position.trim());
+  if (
+    match === null ||
+    match[0] === '' ||
+    currentUserDisplayName === undefined ||
+    currentUserDisplayName === ''
+  )
+    return true;
+  const selectedNumbers = new Set(match[0].split(',').map((number) => Number(number.trim())));
+  return signup.slots.some(
+    (slot) =>
+      selectedNumbers.has(slot.number) &&
+      slot.signupDisplayName !== null &&
+      slot.signupDisplayName !== '' &&
+      slot.signupDisplayName !== currentUserDisplayName
+  );
+};
+
 const useSignupActions = ({
   guildId,
   signup,
   vendor,
   onChanged,
+  onUnauthorized,
   setBusy,
   setMessage,
   setError,
@@ -277,6 +305,7 @@ const useSignupActions = ({
   signup: SignupSheetSummary;
   vendor: string;
   onChanged: () => void;
+  onUnauthorized?: () => void;
   setBusy: (value: boolean) => void;
   setMessage: (value: string | null) => void;
   setError: (value: string | null) => void;
@@ -297,6 +326,9 @@ const useSignupActions = ({
       onChanged();
     } catch (operationError) {
       let detail = 'The signup action failed.';
+      if (operationError instanceof ApiError && operationError.status === 401) {
+        onUnauthorized?.();
+      }
       if (
         operationError instanceof ApiError &&
         operationError.operationStatus === 'manual-review'
@@ -321,6 +353,9 @@ const useSignupActions = ({
       setMessage(`Payout export published to Discord (${result.operationId}).`);
       onChanged();
     } catch (operationError) {
+      if (operationError instanceof ApiError && operationError.status === 401) {
+        onUnauthorized?.();
+      }
       setError(operationError instanceof Error ? operationError.message : 'The export failed.');
     } finally {
       setBusy(false);
@@ -342,9 +377,17 @@ const useSignupActions = ({
  * @param props.guildId - Discord guild identifier used for mutations.
  * @param props.signup - Signup snapshot and optimistic-concurrency token.
  * @param props.onChanged - Refresh callback invoked after a successful mutation.
+ * @param props.onUnauthorized - Reloads authentication after a 401 mutation response.
+ * @param props.currentUserDisplayName - Authenticated name used for occupied-slot ownership.
  * @returns The expandable signup-management controls and inline operation state.
  */
-export const SignupManager = ({ guildId, signup, onChanged }: SignupManagerProps) => {
+export const SignupManager = ({
+  guildId,
+  signup,
+  onChanged,
+  onUnauthorized,
+  currentUserDisplayName,
+}: SignupManagerProps) => {
   const [position, setPosition] = useState('');
   const [charNote, setCharNote] = useState('');
   const [vendor, setVendor] = useState('');
@@ -362,6 +405,7 @@ export const SignupManager = ({ guildId, signup, onChanged }: SignupManagerProps
     signup,
     vendor,
     onChanged,
+    onUnauthorized,
     setBusy,
     setMessage,
     setError,
@@ -371,6 +415,7 @@ export const SignupManager = ({ guildId, signup, onChanged }: SignupManagerProps
     event.preventDefault();
     if (
       replaceOccupied &&
+      hasAnotherUsersOccupiedSlot(signup, position, currentUserDisplayName) &&
       !window.confirm('Replace any occupied selected slots with your signup?')
     ) {
       return;
