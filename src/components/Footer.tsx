@@ -1,0 +1,31 @@
+/**
+ * Site-wide footer displayed at the bottom of every page.
+ *
+ * Contains a Botbito data disclaimer and developer attribution. Layout is responsive: stacks
+ * vertically on small screens and becomes a two-column row on `sm` and above.
+ * @returns The site-wide footer.
+ */
+const Footer = () => {
+  return (
+    <footer className="w-full border-t border-gray-950/60 px-4 py-2 text-slate-300/70">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="text-left text-sm">
+          Botbito data is sourced from Discord and the configured payout sheet.
+        </div>
+        <div className="text-right text-sm">
+          Frontend by:{' '}
+          <a
+            href="https://discord.com/users/92073343238279168"
+            target="_blank"
+            rel="noreferrer"
+            className="text-sky-300/70 underline decoration-sky-400/60 underline-offset-4 hover:text-sky-200"
+          >
+            bobito
+          </a>{' '}
+        </div>
+      </div>
+    </footer>
+  );
+};
+
+export default Footer;

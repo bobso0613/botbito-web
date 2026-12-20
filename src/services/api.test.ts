@@ -1,0 +1,157 @@
+import { afterEach, expect, it, vi } from 'vitest';
+
+import {
+  getCurrentUser,
+  getGuildDashboard,
+  getGuilds,
+  submitExportAction,
+  submitPayoutRelease,
+  submitSignupAction,
+  submitSignupExport,
+  updateGuildSettings,
+} from './api';
+
+const apiOrigin = import.meta.env.VITE_API_BASE_URL ?? '';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+it('loads the current user with session credentials', async () => {
+  const fetchMock = vi.fn().mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        user: {
+          id: 'user-1',
+          username: 'botbito',
+          displayName: 'Botbito',
+          avatarUrl: null,
+        },
+      }),
+      { status: 200 }
+    )
+  );
+  vi.stubGlobal('fetch', fetchMock);
+
+  await expect(getCurrentUser()).resolves.toMatchObject({ id: 'user-1' });
+  expect(fetchMock).toHaveBeenCalledWith(
+    `${apiOrigin}/api/me`,
+    expect.objectContaining({ credentials: 'include' })
+  );
+});
+
+it('encodes the guild ID for dashboard requests', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 200 })));
+
+  await getGuildDashboard('guild/one');
+
+  expect(fetch).toHaveBeenCalledWith(
+    `${apiOrigin}/api/guilds/guild%2Fone/dashboard`,
+    expect.any(Object)
+  );
+});
+
+it('surfaces API error messages with the status code', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ error: 'Guild access denied.' }), {
+        status: 403,
+      })
+    )
+  );
+
+  await expect(getCurrentUser()).rejects.toMatchObject({
+    message: 'Guild access denied.',
+    status: 403,
+  });
+});
+
+it('submits revision-aware signup actions with idempotency and cookies', async () => {
+  const fetchMock = vi.fn().mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        operationId: 'operation-1',
+        status: 'succeeded',
+        result: {},
+        audit: {},
+      }),
+      { status: 200 }
+    )
+  );
+  vi.stubGlobal('fetch', fetchMock);
+
+  await submitSignupAction('guild-1', 'channel-1', 'add', { input: '1' }, 'revision-1');
+
+  expect(fetchMock).toHaveBeenCalledWith(
+    `${apiOrigin}/api/guilds/guild-1/signup-sheets/channel-1/actions`,
+    expect.objectContaining({
+      method: 'POST',
+      credentials: 'include',
+      body: JSON.stringify({
+        action: 'add',
+        payload: { input: '1' },
+        expectedUpdatedAt: 'revision-1',
+      }),
+    })
+  );
+  const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+  expect((init.headers as Record<string, string>)['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/);
+});
+
+it('loads guilds and constructs each mutation endpoint', async () => {
+  const fetchMock = vi.fn().mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        guilds: [],
+        operationId: 'operation-1',
+        status: 'succeeded',
+        result: {},
+        audit: {},
+      }),
+      { status: 200 }
+    )
+  );
+  vi.stubGlobal('fetch', fetchMock);
+
+  await expect(getGuilds()).resolves.toEqual([]);
+  await submitSignupExport('guild/1', 'channel-1', { vendor: 'Vendor' });
+  await submitExportAction('guild-1', 'thread/1', 'resyncexport', {});
+  await submitPayoutRelease('guild-1', 'user-1', 'channel-1', 10);
+  await updateGuildSettings('guild-1', { payoutChannelId: 'forum-1' });
+
+  expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(
+    expect.arrayContaining([
+      `${apiOrigin}/api/guilds`,
+      `${apiOrigin}/api/guilds/guild%2F1/exports`,
+      `${apiOrigin}/api/guilds/guild-1/exports/thread%2F1/actions`,
+      `${apiOrigin}/api/guilds/guild-1/payouts/releases`,
+      `${apiOrigin}/api/guilds/guild-1/settings`,
+    ])
+  );
+});
+
+it('preserves operation details for manual-review responses', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          operationId: 'operation-review',
+          status: 'manual-review',
+          result: { message: 'Inspect the sheet.' },
+        }),
+        { status: 409 }
+      )
+    )
+  );
+
+  await expect(
+    submitExportAction('guild-1', 'thread-1', 'finalize', { status: 'ready' })
+  ).rejects.toMatchObject({
+    message: 'Inspect the sheet.',
+    status: 409,
+    operationStatus: 'manual-review',
+    operationId: 'operation-review',
+  });
+});
