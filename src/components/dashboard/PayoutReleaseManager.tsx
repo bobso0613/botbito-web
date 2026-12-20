@@ -1,7 +1,7 @@
 import { type SyntheticEvent, useState } from 'react';
 
-import { submitPayoutRelease } from '../services/api';
-import { ActionMessage } from './ActionMessage';
+import { submitPayoutRelease } from '../../services/api';
+import { ActionMessage } from '../ActionMessage';
 
 /**
  * Submits a payout release to the configured Botbito payout workflow.

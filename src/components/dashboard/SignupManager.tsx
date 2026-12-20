@@ -1,8 +1,8 @@
 import { type SyntheticEvent, useState } from 'react';
 
-import { ApiError, submitSignupAction, submitSignupExport } from '../services/api';
-import type { SignupSheetSummary } from '../types/api';
-import { ActionMessage } from './ActionMessage';
+import { ApiError, submitSignupAction, submitSignupExport } from '../../services/api';
+import type { SignupSheetSummary } from '../../types/api';
+import { ActionMessage } from '../ActionMessage';
 
 export interface SignupManagerProps {
   /** Discord guild containing the signup. */

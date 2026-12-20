@@ -1,13 +1,19 @@
 import { type SyntheticEvent, useState } from 'react';
 
-import { updateGuildSettings } from '../services/api';
-import type { GuildDashboard } from '../types/api';
-import { ActionMessage } from './ActionMessage';
+import { updateGuildSettings } from '../../services/api';
+import type { BotbitoGuild, GuildDashboardSettings } from '../../types/api';
+import { ActionMessage } from '../ActionMessage';
 
 const buildSettingsPatch = (channelId: string, advancedPatch: string): Record<string, unknown> =>
   advancedPatch.trim()
     ? (JSON.parse(advancedPatch) as Record<string, unknown>)
     : { payoutChannelId: channelId };
+
+interface SettingsManagerProps {
+  guild: BotbitoGuild;
+  data: GuildDashboardSettings;
+  onChanged: () => void;
+}
 
 /**
  * Updates guild settings through either a basic payout-channel form or raw JSON.
@@ -16,18 +22,13 @@ const buildSettingsPatch = (channelId: string, advancedPatch: string): Record<st
  * precedence over the channel field and is parsed locally before the API request;
  * server-side validation and atomic application are still required. Successful
  * updates invoke `onChanged`, while parse and API errors are shown inline.
- * @param props - Current dashboard data and the dashboard refresh callback.
- * @param props.data - Current dashboard snapshot and permission state.
+ * @param props - Current guild settings and refresh callback.
+ * @param props.guild - Guild identity and permission state.
+ * @param props.data - Settings-section response.
  * @param props.onChanged - Refresh callback invoked after a successful save.
  * @returns The settings form, or `null` for a non-administrator.
  */
-export const SettingsManager = ({
-  data,
-  onChanged,
-}: {
-  data: GuildDashboard;
-  onChanged: () => void;
-}) => {
+export const SettingsManager = ({ guild, data, onChanged }: SettingsManagerProps) => {
   const [channelId, setChannelId] = useState(data.settings.payoutChannelId ?? '');
   const [busy, setBusy] = useState(false);
   const [advancedPatch, setAdvancedPatch] = useState('');
@@ -46,7 +47,7 @@ export const SettingsManager = ({
         return;
       }
       const patch = buildSettingsPatch(channelId, advancedPatch);
-      const result = await updateGuildSettings(data.guild.id, patch);
+      const result = await updateGuildSettings(guild.id, patch);
       setMessage(`Guild setting saved by Botbito (${result.operationId}).`);
       onChanged();
     } catch (operationError) {
@@ -58,7 +59,7 @@ export const SettingsManager = ({
     }
   };
 
-  if (!data.guild.permissions.administrator) return null;
+  if (!guild.permissions.administrator) return null;
 
   return (
     <form onSubmit={submit} className="mt-5 border-t border-slate-800 pt-4">

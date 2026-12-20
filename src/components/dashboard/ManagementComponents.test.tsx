@@ -4,20 +4,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ExportSummary, GuildDashboard, SignupSheetSummary } from '@/types/api';
 
-import type * as ApiModule from '../services/api';
+import type * as ApiModule from '../../services/api';
 import {
   submitExportAction,
   submitPayoutRelease,
   submitSignupAction,
   submitSignupExport,
   updateGuildSettings,
-} from '../services/api';
+} from '../../services/api';
 import { ExportManager } from './ExportManager';
 import { PayoutReleaseManager } from './PayoutReleaseManager';
 import { SettingsManager } from './SettingsManager';
 import { SignupManager } from './SignupManager';
 
-vi.mock('../services/api', async (importOriginal) => {
+vi.mock('../../services/api', async (importOriginal) => {
   const original = await importOriginal<typeof ApiModule>();
   return {
     ...original,
@@ -194,7 +194,13 @@ describe('SettingsManager', () => {
   it('submits payout-channel and advanced patches', async () => {
     const onChanged = vi.fn();
     const user = userEvent.setup();
-    render(<SettingsManager data={dashboard} onChanged={onChanged} />);
+    render(
+      <SettingsManager
+        guild={dashboard.guild}
+        data={{ settings: dashboard.settings }}
+        onChanged={onChanged}
+      />
+    );
     await user.clear(screen.getByLabelText(/Payout forum channel ID/));
     await user.type(screen.getByLabelText(/Payout forum channel ID/), 'forum-2');
     await user.click(screen.getByRole('button', { name: 'Save setting' }));
@@ -215,7 +221,13 @@ describe('SettingsManager', () => {
         permissions: { administrator: false, manageGuild: false },
       },
     };
-    const { container } = render(<SettingsManager data={memberDashboard} onChanged={vi.fn()} />);
+    const { container } = render(
+      <SettingsManager
+        guild={memberDashboard.guild}
+        data={{ settings: memberDashboard.settings }}
+        onChanged={vi.fn()}
+      />
+    );
     expect(container).toBeEmptyDOMElement();
   });
 });

@@ -2,7 +2,12 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import {
   getCurrentUser,
-  getGuildDashboard,
+  getGuildDashboardExports,
+  getGuildDashboardPayouts,
+  getGuildDashboardSettings,
+  getGuildDashboardSignups,
+  getGuildDashboardStats,
+  getGuildDashboardSummary,
   getGuilds,
   submitExportAction,
   submitPayoutRelease,
@@ -40,15 +45,26 @@ it('loads the current user with session credentials', async () => {
   );
 });
 
-it('encodes the guild ID for dashboard requests', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 200 })));
+it('loads encoded dashboard sections independently', async () => {
+  const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+  vi.stubGlobal('fetch', fetchMock);
 
-  await getGuildDashboard('guild/one');
+  await getGuildDashboardSummary('guild/one');
+  await getGuildDashboardPayouts('guild/one');
+  await getGuildDashboardSignups('guild/one');
+  await getGuildDashboardExports('guild/one');
+  await getGuildDashboardStats('guild/one');
+  await getGuildDashboardSettings('guild/one');
 
-  expect(fetch).toHaveBeenCalledWith(
-    `${apiOrigin}/api/guilds/guild%2Fone/dashboard`,
-    expect.any(Object)
-  );
+  const paths = fetchMock.mock.calls.map(([url]) => String(url));
+  expect(paths).toEqual([
+    `${apiOrigin}/api/guilds/guild%2Fone/dashboard/summary`,
+    `${apiOrigin}/api/guilds/guild%2Fone/dashboard/payouts`,
+    `${apiOrigin}/api/guilds/guild%2Fone/dashboard/signups`,
+    `${apiOrigin}/api/guilds/guild%2Fone/dashboard/exports`,
+    `${apiOrigin}/api/guilds/guild%2Fone/dashboard/stats`,
+    `${apiOrigin}/api/guilds/guild%2Fone/dashboard/settings`,
+  ]);
 });
 
 it('surfaces API error messages with the status code', async () => {

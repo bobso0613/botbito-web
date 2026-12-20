@@ -5,7 +5,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GuildDashboard } from '@/types/api';
 
 import type * as ApiModule from '../services/api';
-import { getGuildDashboard } from '../services/api';
+import {
+  getGuildDashboardExports,
+  getGuildDashboardPayouts,
+  getGuildDashboardSettings,
+  getGuildDashboardSignups,
+  getGuildDashboardStats,
+  getGuildDashboardSummary,
+} from '../services/api';
 import { DashboardPage } from './DashboardPage';
 
 const auth = vi.hoisted(() => ({
@@ -24,7 +31,15 @@ vi.mock('../hooks/useAuth', () => ({
 
 vi.mock('../services/api', async (importOriginal) => {
   const original = await importOriginal<typeof ApiModule>();
-  return { ...original, getGuildDashboard: vi.fn() };
+  return {
+    ...original,
+    getGuildDashboardSummary: vi.fn(),
+    getGuildDashboardPayouts: vi.fn(),
+    getGuildDashboardSignups: vi.fn(),
+    getGuildDashboardExports: vi.fn(),
+    getGuildDashboardStats: vi.fn(),
+    getGuildDashboardSettings: vi.fn(),
+  };
 });
 
 const guild: GuildDashboard = {
@@ -109,7 +124,12 @@ const renderPage = (path = '/guilds/guild-1') =>
 beforeEach(() => {
   vi.clearAllMocks();
   auth.guilds = [guild.guild];
-  vi.mocked(getGuildDashboard).mockResolvedValue(guild);
+  vi.mocked(getGuildDashboardSummary).mockResolvedValue({ guild: guild.guild });
+  vi.mocked(getGuildDashboardPayouts).mockResolvedValue({ payout: guild.payout });
+  vi.mocked(getGuildDashboardSignups).mockResolvedValue({ signups: guild.signups });
+  vi.mocked(getGuildDashboardExports).mockResolvedValue({ exports: guild.exports });
+  vi.mocked(getGuildDashboardStats).mockResolvedValue({ stats: guild.stats });
+  vi.mocked(getGuildDashboardSettings).mockResolvedValue({ settings: guild.settings });
 });
 
 describe('DashboardPage', () => {
@@ -121,6 +141,12 @@ describe('DashboardPage', () => {
     expect(screen.getByText('Export history')).toBeInTheDocument();
     expect(screen.getByText('Personal stats')).toBeInTheDocument();
     expect(screen.getByText('Guild settings')).toBeInTheDocument();
+    expect(getGuildDashboardSummary).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardPayouts).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardSignups).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardExports).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardStats).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardSettings).toHaveBeenCalledWith('guild-1');
   });
 
   it('renders the guild-selection prompt', () => {
@@ -129,17 +155,19 @@ describe('DashboardPage', () => {
     expect(screen.getByText(/1 applicable server/)).toBeInTheDocument();
   });
 
-  it('rejects an unavailable route guild', () => {
+  it('rejects an unavailable route guild without requesting sections', () => {
     auth.guilds = [];
     renderPage();
     expect(screen.getByText(/not available for your Discord account/)).toBeInTheDocument();
-    expect(getGuildDashboard).toHaveBeenCalled();
+    expect(getGuildDashboardSummary).not.toHaveBeenCalled();
   });
 
-  it('renders a retryable API error', async () => {
-    vi.mocked(getGuildDashboard).mockRejectedValue(new Error('Discord unavailable'));
+  it('isolates a section failure while rendering other sections', async () => {
+    vi.mocked(getGuildDashboardPayouts).mockRejectedValue(new Error('Payout unavailable'));
     renderPage();
-    expect(await screen.findByText('Discord unavailable')).toBeInTheDocument();
+    expect(await screen.findByText('Payout unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Active signups')).toBeInTheDocument();
+    expect(screen.getByText('Export history')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('button', { name: /retry/i })).toBeEnabled());
   });
 });

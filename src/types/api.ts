@@ -96,6 +96,13 @@ export interface StatEntry {
   totalRuns: number;
 }
 
+export type GuildDashboardSummary = Pick<GuildDashboard, 'guild'>;
+export type GuildDashboardPayouts = Pick<GuildDashboard, 'payout'>;
+export type GuildDashboardSignups = Pick<GuildDashboard, 'signups'>;
+export type GuildDashboardExports = Pick<GuildDashboard, 'exports'>;
+export type GuildDashboardStats = Pick<GuildDashboard, 'stats'>;
+export type GuildDashboardSettings = Pick<GuildDashboard, 'settings'>;
+
 /** Complete data snapshot consumed by the guild dashboard. */
 export interface GuildDashboard {
   guild: BotbitoGuild;

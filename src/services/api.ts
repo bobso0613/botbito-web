@@ -1,4 +1,14 @@
-import type { BotbitoGuild, DiscordUser, GuildDashboard, OperationResult } from '../types/api';
+import type {
+  BotbitoGuild,
+  DiscordUser,
+  GuildDashboardExports,
+  GuildDashboardPayouts,
+  GuildDashboardSettings,
+  GuildDashboardSignups,
+  GuildDashboardStats,
+  GuildDashboardSummary,
+  OperationResult,
+} from '../types/api';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 const operationKeys = new Map<string, string>();
@@ -130,14 +140,56 @@ export const getCurrentUser = () =>
 export const getGuilds = () =>
   request<{ guilds: BotbitoGuild[] }>('/api/guilds').then(({ guilds }) => guilds);
 
+const dashboardPath = (guildId: string, section: string) =>
+  `/api/guilds/${encodeURIComponent(guildId)}/dashboard/${section}`;
+
 /**
- * Loads the complete dashboard snapshot for a guild.
- * @param guildId - Discord guild identifier; it is URL-encoded before use.
- * @returns The guild's payout, signup, export, statistics, and settings data.
- * @throws {ApiError} When access is denied or the request otherwise fails.
+ * Loads the guild identity and permission summary card.
+ * @param guildId - Discord guild identifier.
+ * @returns Guild summary section data.
  */
-export const getGuildDashboard = (guildId: string) =>
-  request<GuildDashboard>(`/api/guilds/${encodeURIComponent(guildId)}/dashboard`);
+export const getGuildDashboardSummary = (guildId: string) =>
+  request<GuildDashboardSummary>(dashboardPath(guildId, 'summary'));
+
+/**
+ * Loads payout totals and member balances.
+ * @param guildId - Discord guild identifier.
+ * @returns Payout section data.
+ */
+export const getGuildDashboardPayouts = (guildId: string) =>
+  request<GuildDashboardPayouts>(dashboardPath(guildId, 'payouts'));
+
+/**
+ * Loads accessible active signup sheets.
+ * @param guildId - Discord guild identifier.
+ * @returns Signup section data.
+ */
+export const getGuildDashboardSignups = (guildId: string) =>
+  request<GuildDashboardSignups>(dashboardPath(guildId, 'signups'));
+
+/**
+ * Loads accessible payout export history.
+ * @param guildId - Discord guild identifier.
+ * @returns Export section data.
+ */
+export const getGuildDashboardExports = (guildId: string) =>
+  request<GuildDashboardExports>(dashboardPath(guildId, 'exports'));
+
+/**
+ * Loads personal and guild payout statistics.
+ * @param guildId - Discord guild identifier.
+ * @returns Statistics section data.
+ */
+export const getGuildDashboardStats = (guildId: string) =>
+  request<GuildDashboardStats>(dashboardPath(guildId, 'stats'));
+
+/**
+ * Loads the public guild settings shown by the dashboard.
+ * @param guildId - Discord guild identifier.
+ * @returns Settings section data.
+ */
+export const getGuildDashboardSettings = (guildId: string) =>
+  request<GuildDashboardSettings>(dashboardPath(guildId, 'settings'));
 
 /**
  * Submits an action for a signup sheet.
