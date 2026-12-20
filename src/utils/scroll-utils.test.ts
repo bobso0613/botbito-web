@@ -1,0 +1,223 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import {
+  getComputedScrollTop,
+  getScrollPosition,
+  isScrollableElement,
+  isScrollThresholdExceeded,
+  resolveScrollableTarget,
+} from './scroll-utils';
+
+const asStyle = (style: Partial<CSSStyleDeclaration>): CSSStyleDeclaration =>
+  style as CSSStyleDeclaration;
+
+describe('isScrollableElement', () => {
+  it.each([
+    ['auto', 500, 300, true],
+    ['scroll', 500, 300, true],
+    ['auto', 300, 300, false],
+    ['hidden', 500, 300, false],
+    ['visible', 500, 300, false],
+  ])(
+    'should return %s for overflow-y=%s with scrollHeight=%i and clientHeight=%i',
+    (overflowY, scrollHeight, clientHeight, expected) => {
+      const element = document.createElement('div');
+      Object.defineProperty(element, 'scrollHeight', { value: scrollHeight, configurable: true });
+      Object.defineProperty(element, 'clientHeight', { value: clientHeight, configurable: true });
+
+      const mockGetComputedStyle = vi.spyOn(window, 'getComputedStyle');
+      mockGetComputedStyle.mockReturnValue(asStyle({ overflowY }));
+
+      const result = isScrollableElement(element);
+
+      expect(result).toBe(expected);
+      mockGetComputedStyle.mockRestore();
+    }
+  );
+});
+
+describe('resolveScrollableTarget', () => {
+  it('should return root if root is scrollable and no descendants', () => {
+    const root = document.createElement('div');
+    Object.defineProperty(root, 'scrollHeight', { value: 500, configurable: true });
+    Object.defineProperty(root, 'clientHeight', { value: 300, configurable: true });
+
+    const mockGetComputedStyle = vi.spyOn(window, 'getComputedStyle');
+    mockGetComputedStyle.mockReturnValue(
+      asStyle({
+        overflowY: 'auto',
+      })
+    );
+
+    const ref = { current: root };
+    const result = resolveScrollableTarget(ref);
+
+    expect(result).toBe(root);
+    mockGetComputedStyle.mockRestore();
+  });
+
+  it('should return most scrollable descendant', () => {
+    const root = document.createElement('div');
+    const child1 = document.createElement('div');
+    const child2 = document.createElement('div');
+
+    Object.defineProperty(child1, 'scrollHeight', { value: 1000, configurable: true });
+    Object.defineProperty(child1, 'clientHeight', { value: 500, configurable: true });
+    Object.defineProperty(child2, 'scrollHeight', { value: 2000, configurable: true });
+    Object.defineProperty(child2, 'clientHeight', { value: 500, configurable: true });
+
+    root.appendChild(child1);
+    root.appendChild(child2);
+
+    const mockGetComputedStyle = vi.spyOn(window, 'getComputedStyle');
+    mockGetComputedStyle.mockImplementation((element: Element) => {
+      if (element === child1 || element === child2) {
+        return asStyle({ overflowY: 'auto' });
+      }
+      return asStyle({ overflowY: 'visible' });
+    });
+
+    const ref = { current: root };
+    const result = resolveScrollableTarget(ref);
+
+    expect(result).toBe(child2);
+    mockGetComputedStyle.mockRestore();
+  });
+
+  it('should return null if root is null', () => {
+    const ref = { current: null };
+    const result = resolveScrollableTarget(ref);
+
+    expect(result).toBe(document.scrollingElement);
+  });
+
+  it('should traverse parent chain if no scrollable descendants', () => {
+    const root = document.createElement('div');
+    const parent = document.createElement('div');
+
+    Object.defineProperty(parent, 'scrollHeight', { value: 500, configurable: true });
+    Object.defineProperty(parent, 'clientHeight', { value: 300, configurable: true });
+
+    document.body.appendChild(parent);
+    parent.appendChild(root);
+
+    const mockGetComputedStyle = vi.spyOn(window, 'getComputedStyle');
+    mockGetComputedStyle.mockImplementation((element: Element) => {
+      if (element === parent) {
+        return asStyle({ overflowY: 'auto' });
+      }
+      return asStyle({ overflowY: 'visible' });
+    });
+
+    const ref = { current: root };
+    const result = resolveScrollableTarget(ref);
+
+    expect(result).toBe(parent);
+    mockGetComputedStyle.mockRestore();
+    document.body.removeChild(parent);
+  });
+});
+
+describe('getScrollPosition', () => {
+  it('should return target scrollTop if target exists', () => {
+    const target = document.createElement('div');
+    Object.defineProperty(target, 'scrollTop', { value: 100, configurable: true });
+
+    const result = getScrollPosition(target);
+
+    expect(result).toBe(100);
+  });
+
+  it('should return window.scrollY if target is null', () => {
+    const result = getScrollPosition(null);
+
+    // In jsdom, scrollY defaults to 0
+    expect(result).toBe(0);
+  });
+
+  it('should handle target with undefined scrollTop', () => {
+    const target = document.createElement('div');
+    Object.defineProperty(target, 'scrollTop', { value: undefined, configurable: true });
+
+    const result = getScrollPosition(target);
+
+    expect(result).toBe(0);
+  });
+});
+
+describe('isScrollThresholdExceeded', () => {
+  it.each([
+    [200, 0, 180, true],
+    [0, 200, 180, true],
+    [100, 0, 180, false],
+    [181, 0, 180, true],
+    [180, 0, 180, false],
+  ])(
+    'should return %s when scrollTop=%i pageScrollTop=%i threshold=%i',
+    (scrollTop, pageScrollTop, threshold, expected) => {
+      const result = isScrollThresholdExceeded(scrollTop, pageScrollTop, threshold);
+      expect(result).toBe(expected);
+    }
+  );
+
+  it('should use default threshold of 180', () => {
+    const result = isScrollThresholdExceeded(200, 0);
+
+    expect(result).toBe(true);
+  });
+});
+
+describe('getComputedScrollTop', () => {
+  it('should return correct values with valid target', () => {
+    const target = document.createElement('div');
+    Object.defineProperty(target, 'scrollTop', { value: 100, configurable: true });
+
+    const result = getComputedScrollTop(target, 180);
+
+    expect(result.elementScrollTop).toBe(100);
+    expect(result.pageScrollTop).toBe(0);
+    expect(result.isVisible).toBe(false);
+  });
+
+  it('should return isVisible true when threshold exceeded', () => {
+    const target = document.createElement('div');
+    Object.defineProperty(target, 'scrollTop', { value: 200, configurable: true });
+
+    const result = getComputedScrollTop(target, 180);
+
+    expect(result.isVisible).toBe(true);
+  });
+
+  it('should compute from page scroll if target is null', () => {
+    const result = getComputedScrollTop(null, 180);
+
+    expect(result.elementScrollTop).toBe(0);
+    expect(result.pageScrollTop).toBe(0);
+    expect(result.isVisible).toBe(false);
+  });
+
+  it('should use max of elementScrollTop and pageScrollTop for visibility', () => {
+    const target = document.createElement('div');
+    Object.defineProperty(target, 'scrollTop', { value: 150, configurable: true });
+
+    // Mock window.scrollY
+    const originalScrollY = window.scrollY;
+    Object.defineProperty(window, 'scrollY', { value: 50, configurable: true });
+
+    const result = getComputedScrollTop(target, 180);
+
+    expect(result.isVisible).toBe(false);
+    expect(Math.max(result.elementScrollTop, result.pageScrollTop)).toBe(150);
+
+    Object.defineProperty(window, 'scrollY', { value: originalScrollY, configurable: true });
+  });
+
+  it('should handle custom threshold', () => {
+    const target = document.createElement('div');
+    Object.defineProperty(target, 'scrollTop', { value: 50, configurable: true });
+
+    const result = getComputedScrollTop(target, 30);
+
+    expect(result.isVisible).toBe(true);
+  });
+});
