@@ -12,6 +12,13 @@ import type {
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 const operationKeys = new Map<string, string>();
+const readableApiErrors: Record<string, string> = {
+  GUILD_SETTINGS_NOT_FOUND: 'Guild settings are not available yet.',
+  OAUTH_REVALIDATION_FAILED: 'Your Discord session could not be refreshed. Sign in again.',
+  UNAUTHENTICATED: 'Your Discord session has expired. Sign in again.',
+};
+
+const getReadableApiError = (message: string) => readableApiErrors[message] ?? message;
 
 /**
  * Error returned when the Botbito API responds with a non-success status.
@@ -83,14 +90,15 @@ const mutate = async <T>(path: string, method: 'POST' | 'PATCH', body: unknown):
       Boolean(operation?.result) && typeof operation?.result === 'object'
         ? operation.result.message
         : undefined;
+    const apiError =
+      typeof result === 'object' &&
+      result !== null &&
+      'error' in result &&
+      typeof result.error === 'string'
+        ? result.error
+        : `Request failed with status ${response.status}`;
     throw new ApiError(
-      message ??
-        (typeof result === 'object' &&
-        result !== null &&
-        'error' in result &&
-        typeof result.error === 'string'
-          ? result.error
-          : `Request failed with status ${response.status}`),
+      message ?? getReadableApiError(apiError),
       response.status,
       operation?.status,
       operation?.operationId
@@ -118,7 +126,7 @@ const request = async <T>(path: string): Promise<T> => {
       body !== null && typeof body === 'object' && 'error' in body && typeof body.error === 'string'
         ? body.error
         : `Request failed with status ${response.status}`;
-    throw new ApiError(message, response.status);
+    throw new ApiError(getReadableApiError(message), response.status);
   }
   return body as T;
 };

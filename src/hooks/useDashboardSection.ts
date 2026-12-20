@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 export interface DashboardSectionState<T> {
   data: T | null;
   error: string | null;
+  errorStatus: number | null;
   guildId: string | null;
   loading: boolean;
   reload: () => void;
@@ -12,6 +13,7 @@ export interface DashboardSectionState<T> {
 interface StoredDashboardSection<T> {
   data: T | null;
   error: string | null;
+  errorStatus: number | null;
   guildId: string | null;
   loading: boolean;
 }
@@ -30,6 +32,7 @@ export const useDashboardSection = <T>(
   const [state, setState] = useState<StoredDashboardSection<T>>({
     data: null,
     error: null,
+    errorStatus: null,
     guildId: null,
     loading: Boolean(guildId),
   });
@@ -39,22 +42,30 @@ export const useDashboardSection = <T>(
     setState((current) => ({
       data: current.guildId === guildId ? current.data : null,
       error: null,
+      errorStatus: null,
       guildId,
       loading: true,
     }));
     void load(guildId).then(
       (data) => {
         if (requestId.current !== currentRequest) return;
-        setState({ data, error: null, guildId, loading: false });
+        setState({ data, error: null, errorStatus: null, guildId, loading: false });
       },
       (error: unknown) => {
         if (requestId.current !== currentRequest) return;
-        setState({
-          data: null,
+        setState((current) => ({
+          data: current.guildId === guildId ? current.data : null,
           error: error instanceof Error ? error.message : 'Could not load this dashboard section.',
+          errorStatus:
+            typeof error === 'object' &&
+            error !== null &&
+            'status' in error &&
+            typeof error.status === 'number'
+              ? error.status
+              : null,
           guildId,
           loading: false,
-        });
+        }));
       }
     );
   }, [guildId, load]);
@@ -70,6 +81,7 @@ export const useDashboardSection = <T>(
   return {
     data: current ? state.data : null,
     error: current ? state.error : null,
+    errorStatus: current ? state.errorStatus : null,
     guildId: current ? state.guildId : null,
     loading: Boolean(guildId) && (!current || state.loading),
     reload,

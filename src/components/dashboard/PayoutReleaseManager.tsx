@@ -9,11 +9,18 @@ import { ActionMessage } from '../ActionMessage';
  * The form sends either the literal `"all"` or a comma-stripped numeric amount.
  * While the request is active, the submit control is disabled and duplicate UI
  * submissions are prevented. API errors are displayed in the component.
- * @param props - Discord guild identifier for the release operation.
+ * @param props - Discord guild identifier and dashboard refresh callback.
  * @param props.guildId - Discord guild identifier used for the release.
+ * @param props.onChanged - Refresh callback invoked after a successful release.
  * @returns A disclosure containing the payout release form and operation state.
  */
-export const PayoutReleaseManager = ({ guildId }: { guildId: string }) => {
+export const PayoutReleaseManager = ({
+  guildId,
+  onChanged,
+}: {
+  guildId: string;
+  onChanged: () => void;
+}) => {
   const [userId, setUserId] = useState('');
   const [channelId, setChannelId] = useState('');
   const [amount, setAmount] = useState('all');
@@ -31,6 +38,7 @@ export const PayoutReleaseManager = ({ guildId }: { guildId: string }) => {
     try {
       const result = await submitPayoutRelease(guildId, userId, channelId, numericAmount);
       setMessage(`Payout release posted to Discord (${result.operationId}).`);
+      onChanged();
     } catch (operationError) {
       setError(
         operationError instanceof Error ? operationError.message : 'The payout release failed.'

@@ -83,6 +83,22 @@ it('surfaces API error messages with the status code', async () => {
   });
 });
 
+it('maps known API error codes to readable messages', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ error: 'GUILD_SETTINGS_NOT_FOUND' }), { status: 404 })
+      )
+  );
+
+  await expect(getGuildDashboardSettings('guild-1')).rejects.toMatchObject({
+    message: 'Guild settings are not available yet.',
+    status: 404,
+  });
+});
+
 it('submits revision-aware signup actions with idempotency and cookies', async () => {
   const fetchMock = vi.fn().mockResolvedValue(
     new Response(

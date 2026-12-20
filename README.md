@@ -64,7 +64,12 @@ The web client expects:
 
 - `GET /api/me`
 - `GET /api/guilds`
-- `GET /api/guilds/:guildId/dashboard`
+- `GET /api/guilds/:guildId/dashboard/summary`
+- `GET /api/guilds/:guildId/dashboard/payouts`
+- `GET /api/guilds/:guildId/dashboard/signups`
+- `GET /api/guilds/:guildId/dashboard/exports`
+- `GET /api/guilds/:guildId/dashboard/stats`
+- `GET /api/guilds/:guildId/dashboard/settings`
 - `GET /auth/discord`
 - `GET /auth/logout`
 

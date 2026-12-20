@@ -47,21 +47,36 @@ const DashboardResource = <T,>({
   state,
   children,
 }: DashboardResourceProps<T>): ReactElement => {
-  if (state.error !== null) {
-    return (
+  if (state.data === null) {
+    return state.error !== null ? (
       <DashboardCard id={id} title={title}>
         <ErrorDetails message={state.error} retryOnClick={state.reload} />
       </DashboardCard>
-    );
-  }
-  if (state.data === null) {
-    return (
+    ) : (
       <DashboardCard id={id} title={title}>
         <SkeletonLoader rows={4} columns={4} />
       </DashboardCard>
     );
   }
-  return children(state.data);
+  return (
+    <>
+      {children(state.data)}
+      {state.error !== null && (
+        <div
+          className="flex items-center justify-between gap-4 rounded-lg border border-red-900 bg-red-950/40 px-4 py-3 text-sm text-red-200"
+          role="alert"
+        >
+          <span>Refresh failed: {state.error}</span>
+          <button className="font-medium underline" type="button" onClick={state.reload}>
+            Retry
+          </button>
+        </div>
+      )}
+      {state.loading && (
+        <output className="block text-sm text-slate-400">Refreshing {title.toLowerCase()}…</output>
+      )}
+    </>
+  );
 };
 
 const DashboardHeader = ({
@@ -81,7 +96,15 @@ const DashboardHeader = ({
   </div>
 );
 
-const PayoutSection = ({ guild, data }: { guild: BotbitoGuild; data: GuildDashboardPayouts }) => (
+const PayoutSection = ({
+  guild,
+  data,
+  reload,
+}: {
+  guild: BotbitoGuild;
+  data: GuildDashboardPayouts;
+  reload: () => void;
+}) => (
   <DashboardCard id="payouts" title="Payout summary">
     <div className="mb-5 grid gap-4 sm:grid-cols-3">
       {[
@@ -112,7 +135,7 @@ const PayoutSection = ({ guild, data }: { guild: BotbitoGuild; data: GuildDashbo
     ) : (
       <PlaceholderDetails message="No payout rows are currently visible." />
     )}
-    {guild.isPayoutEnabled ? <PayoutReleaseManager guildId={guild.id} /> : null}
+    {guild.isPayoutEnabled ? <PayoutReleaseManager guildId={guild.id} onChanged={reload} /> : null}
   </DashboardCard>
 );
 
@@ -136,10 +159,10 @@ const SignupSection = ({
             <h3 className="font-semibold text-white">{signup.title}</h3>
             <p className="mt-1 text-sm text-slate-400">Organizer: {signup.organizerName}</p>
             <p className="mt-3 text-sm text-slate-300">
-              {signup.slots.filter((slot) => slot.signupDisplayName !== '').length}/
+              {signup.slots.filter((slot) => slot.signupDisplayName !== null).length}/
               {signup.slots.length} main slots · {signup.reserves.length} reserves
             </p>
-            {signup.notes !== '' && (
+            {signup.notes !== null && signup.notes !== '' && (
               <p className="mt-3 whitespace-pre-wrap text-sm text-slate-400">{signup.notes}</p>
             )}
             <SignupManager guildId={guildId} signup={signup} onChanged={reload} />
@@ -216,7 +239,9 @@ const ExportHistorySection = ({
             <p className="font-medium text-white">{run.organizerName ?? 'Unknown organizer'}</p>
             <p className="mt-1 text-slate-400">
               {run.participantCount} participants · {run.status}
-              {run.finalizationStatus === '' ? '' : ` · ${run.finalizationStatus}`}
+              {run.finalizationStatus === null || run.finalizationStatus === ''
+                ? ''
+                : ` · ${run.finalizationStatus}`}
             </p>
             <ExportManager guildId={guildId} run={run} onChanged={reload} />
           </li>
@@ -298,27 +323,51 @@ export const DashboardContent = ({
   exports,
   stats,
   settings,
-}: DashboardContentProps) => (
-  <div className="space-y-6">
-    <DashboardResource title="Guild summary" state={summary}>
-      {(data) => <DashboardHeader guild={data.guild} userDisplayName={userDisplayName} />}
-    </DashboardResource>
-    <DashboardResource id="payouts" title="Payout summary" state={payouts}>
-      {(data) => <PayoutSection guild={guild} data={data} />}
-    </DashboardResource>
-    <DashboardResource id="signups" title="Active signups" state={signups}>
-      {(data) => <SignupSection guildId={guild.id} data={data} reload={signups.reload} />}
-    </DashboardResource>
-    <DashboardResource title="Statistics" state={stats}>
-      {(data) => <StatisticsSections data={data} />}
-    </DashboardResource>
-    <div className="grid gap-6 lg:grid-cols-2">
-      <DashboardResource id="exports" title="Export history" state={exports}>
-        {(data) => <ExportHistorySection guildId={guild.id} data={data} reload={exports.reload} />}
+}: DashboardContentProps) => {
+  const refreshSignupsAndExports = () => {
+    signups.reload();
+    exports.reload();
+  };
+  const refreshExportsPayoutsAndStats = () => {
+    exports.reload();
+    payouts.reload();
+    stats.reload();
+  };
+  const refreshPayoutsAndStats = () => {
+    payouts.reload();
+    stats.reload();
+  };
+
+  return (
+    <div className="space-y-6">
+      <DashboardResource title="Guild summary" state={summary}>
+        {(data) => <DashboardHeader guild={data.guild} userDisplayName={userDisplayName} />}
       </DashboardResource>
-      <DashboardResource id="settings" title="Guild settings" state={settings}>
-        {(data) => <SettingsSection guild={guild} data={data} reload={settings.reload} />}
+      <DashboardResource id="payouts" title="Payout summary" state={payouts}>
+        {(data) => <PayoutSection guild={guild} data={data} reload={refreshPayoutsAndStats} />}
       </DashboardResource>
+      <DashboardResource id="signups" title="Active signups" state={signups}>
+        {(data) => (
+          <SignupSection guildId={guild.id} data={data} reload={refreshSignupsAndExports} />
+        )}
+      </DashboardResource>
+      <DashboardResource title="Statistics" state={stats}>
+        {(data) => <StatisticsSections data={data} />}
+      </DashboardResource>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <DashboardResource id="exports" title="Export history" state={exports}>
+          {(data) => (
+            <ExportHistorySection
+              guildId={guild.id}
+              data={data}
+              reload={refreshExportsPayoutsAndStats}
+            />
+          )}
+        </DashboardResource>
+        <DashboardResource id="settings" title="Guild settings" state={settings}>
+          {(data) => <SettingsSection guild={guild} data={data} reload={settings.reload} />}
+        </DashboardResource>
+      </div>
     </div>
-  </div>
-);
+  );
+};

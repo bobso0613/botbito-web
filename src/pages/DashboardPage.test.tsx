@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,17 +7,20 @@ import type { GuildDashboard } from '@/types/api';
 
 import type * as ApiModule from '../services/api';
 import {
+  ApiError,
   getGuildDashboardExports,
   getGuildDashboardPayouts,
   getGuildDashboardSettings,
   getGuildDashboardSignups,
   getGuildDashboardStats,
   getGuildDashboardSummary,
+  submitSignupExport,
 } from '../services/api';
 import { DashboardPage } from './DashboardPage';
 
 const auth = vi.hoisted(() => ({
   guilds: [] as GuildDashboard['guild'][],
+  reload: vi.fn(),
   user: {
     id: 'user-1',
     username: 'alice',
@@ -39,6 +43,7 @@ vi.mock('../services/api', async (importOriginal) => {
     getGuildDashboardExports: vi.fn(),
     getGuildDashboardStats: vi.fn(),
     getGuildDashboardSettings: vi.fn(),
+    submitSignupExport: vi.fn(),
   };
 });
 
@@ -130,6 +135,24 @@ beforeEach(() => {
   vi.mocked(getGuildDashboardExports).mockResolvedValue({ exports: guild.exports });
   vi.mocked(getGuildDashboardStats).mockResolvedValue({ stats: guild.stats });
   vi.mocked(getGuildDashboardSettings).mockResolvedValue({ settings: guild.settings });
+  vi.mocked(submitSignupExport).mockResolvedValue({
+    operationId: 'operation-1',
+    status: 'succeeded',
+    result: {},
+    audit: {
+      actor: {
+        userId: 'user-1',
+        username: 'alice',
+        displayName: 'Alice',
+        avatarUrl: null,
+        owner: false,
+        permissions: '0',
+      },
+      guildId: 'guild-1',
+      type: 'signup-export',
+      completedAt: '2026-01-01T00:00:00.000Z',
+    },
+  });
 });
 
 describe('DashboardPage', () => {
@@ -162,12 +185,50 @@ describe('DashboardPage', () => {
     expect(getGuildDashboardSummary).not.toHaveBeenCalled();
   });
 
-  it('isolates a section failure while rendering other sections', async () => {
-    vi.mocked(getGuildDashboardPayouts).mockRejectedValue(new Error('Payout unavailable'));
+  it('retries only the failed section while rendering the others', async () => {
+    vi.mocked(getGuildDashboardPayouts)
+      .mockRejectedValueOnce(new Error('Payout unavailable'))
+      .mockResolvedValueOnce({ payout: guild.payout });
+    const user = userEvent.setup();
     renderPage();
     expect(await screen.findByText('Payout unavailable')).toBeInTheDocument();
     expect(screen.getByText('Active signups')).toBeInTheDocument();
     expect(screen.getByText('Export history')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('button', { name: /retry/i })).toBeEnabled());
+    await user.click(await screen.findByRole('button', { name: /retry/i }));
+
+    await waitFor(() => expect(getGuildDashboardPayouts).toHaveBeenCalledTimes(2));
+    expect(getGuildDashboardSummary).toHaveBeenCalledTimes(1);
+    expect(getGuildDashboardSignups).toHaveBeenCalledTimes(1);
+    expect(getGuildDashboardExports).toHaveBeenCalledTimes(1);
+    expect(getGuildDashboardStats).toHaveBeenCalledTimes(1);
+    expect(getGuildDashboardSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('reloads auth when a dashboard section returns 401', async () => {
+    vi.mocked(getGuildDashboardPayouts).mockRejectedValue(new ApiError('UNAUTHENTICATED', 401));
+    renderPage();
+
+    await waitFor(() => expect(auth.reload).toHaveBeenCalled());
+  });
+
+  it('refreshes signups and exports after publishing a signup export', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Test Guild');
+    vi.mocked(getGuildDashboardSignups).mockClear();
+    vi.mocked(getGuildDashboardExports).mockClear();
+    vi.mocked(getGuildDashboardPayouts).mockClear();
+    vi.mocked(getGuildDashboardStats).mockClear();
+
+    await user.click(screen.getByText('Manage signup'));
+    await user.type(screen.getByLabelText('Vendor name'), 'Vendor');
+    await user.click(screen.getByRole('button', { name: 'Export roster' }));
+
+    await waitFor(() => {
+      expect(getGuildDashboardSignups).toHaveBeenCalledTimes(1);
+      expect(getGuildDashboardExports).toHaveBeenCalledTimes(1);
+    });
+    expect(getGuildDashboardPayouts).not.toHaveBeenCalled();
+    expect(getGuildDashboardStats).not.toHaveBeenCalled();
   });
 });

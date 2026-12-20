@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 
 import { DashboardContent } from '../components/dashboard/DashboardContent';
@@ -39,7 +39,7 @@ const getGuildAvailabilityMessage = (count: number): string => {
  */
 export const DashboardPage = ({ requiresGuildSelection = false }: DashboardPageProps) => {
   const { guildId } = useParams();
-  const { guilds, user } = useAuth();
+  const { guilds, reload, user } = useAuth();
   const selectedGuild = useMemo(
     () => guilds.find((guild) => guild.id === guildId),
     [guilds, guildId]
@@ -51,6 +51,13 @@ export const DashboardPage = ({ requiresGuildSelection = false }: DashboardPageP
   const exports = useDashboardSection(requestGuildId, getGuildDashboardExports);
   const stats = useDashboardSection(requestGuildId, getGuildDashboardStats);
   const settings = useDashboardSection(requestGuildId, getGuildDashboardSettings);
+  const hasUnauthorizedSection = [summary, payouts, signups, exports, stats, settings].some(
+    (section) => section.errorStatus === 401
+  );
+
+  useEffect(() => {
+    if (hasUnauthorizedSection) void reload();
+  }, [hasUnauthorizedSection, reload]);
 
   if (requiresGuildSelection || guildId === undefined || guildId === '') {
     return (

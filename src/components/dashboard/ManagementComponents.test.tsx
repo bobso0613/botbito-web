@@ -177,8 +177,9 @@ describe('ExportManager', () => {
 
 describe('PayoutReleaseManager', () => {
   it('submits the release with a Discord output channel', async () => {
+    const onChanged = vi.fn();
     const user = userEvent.setup();
-    render(<PayoutReleaseManager guildId="guild-1" />);
+    render(<PayoutReleaseManager guildId="guild-1" onChanged={onChanged} />);
     await user.click(screen.getByText(/Release shares/));
     await user.type(screen.getByLabelText('Recipient Discord user ID'), 'user-2');
     await user.type(screen.getByLabelText('Discord output channel ID'), 'channel-2');
@@ -187,6 +188,7 @@ describe('PayoutReleaseManager', () => {
     await waitFor(() =>
       expect(submitPayoutRelease).toHaveBeenCalledWith('guild-1', 'user-2', 'channel-2', 'all')
     );
+    expect(onChanged).toHaveBeenCalled();
   });
 });
 
