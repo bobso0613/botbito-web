@@ -197,7 +197,7 @@ describe('SignupManager replacement confirmation', () => {
           number: 1,
           role: 'DPS',
           signupDisplayName: 'Alice',
-          signupUserId: 'user-2',
+          signupUserId: 'user-1',
           charNote: null,
           isTbc: false,
         },

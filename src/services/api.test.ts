@@ -172,14 +172,14 @@ it('loads guilds and constructs each mutation endpoint', async () => {
   );
 });
 
-it('prefers a top-level mutation error message', async () => {
+it('uses the safe mapping for bot operation service failures', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn().mockResolvedValue(
       new Response(
         JSON.stringify({
           error: 'BOT_OPERATION_SERVICE_UNAVAILABLE',
-          message: 'Botbito operation service is restarting.',
+          message: 'Start the bot gateway process and retry.',
         }),
         { status: 503 }
       )
@@ -188,8 +188,49 @@ it('prefers a top-level mutation error message', async () => {
 
   await expect(submitExportAction('guild-1', 'thread-1', 'resyncexport', {})).rejects.toMatchObject(
     {
-      message: 'Botbito operation service is restarting.',
+      message: 'Botbito is temporarily unable to process this action.',
       status: 503,
+    }
+  );
+});
+
+it('preserves INVALID_INPUT details and its user message', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          operationId: 'operation-invalid',
+          status: 'failed',
+          result: { code: 'INVALID_INPUT', message: 'Slot 9 does not exist.' },
+        }),
+        { status: 400 }
+      )
+    )
+  );
+
+  await expect(submitExportAction('guild-1', 'thread-1', 'finalize', {})).rejects.toMatchObject({
+    message: 'Slot 9 does not exist.',
+    status: 400,
+    operationCode: 'INVALID_INPUT',
+    operationId: 'operation-invalid',
+  });
+});
+
+it('prefers a top-level mutation error message when no special code is present', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ error: 'UNKNOWN_ERROR', message: 'Helpful detail.' }), {
+        status: 500,
+      })
+    )
+  );
+
+  await expect(submitExportAction('guild-1', 'thread-1', 'resyncexport', {})).rejects.toMatchObject(
+    {
+      message: 'Helpful detail.',
+      status: 500,
     }
   );
 });

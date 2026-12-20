@@ -18,6 +18,7 @@ const readableApiErrors = new Map<string, string>([
   ['GUILD_FORBIDDEN', 'This Discord server is not available for your account.'],
   ['GUILD_SETTINGS_NOT_FOUND', 'Guild settings are not available yet.'],
   ['INTERNAL_ERROR', 'Botbito could not complete this request. Try again.'],
+  ['INVALID_INPUT', 'Please correct the input and try again.'],
   ['OAUTH_REVALIDATION_FAILED', 'Your Discord session could not be refreshed. Sign in again.'],
   ['OPERATION_ID_CONFLICT', 'This operation conflicts with an existing request.'],
   ['UNAUTHENTICATED', 'Your Discord session has expired. Sign in again.'],
@@ -38,6 +39,8 @@ class ApiError extends Error {
   readonly operationStatus?: OperationResult['status'];
   /** Identifier assigned to the failed operation, when available. */
   readonly operationId?: string;
+  /** Stable result code returned by the failed operation, when available. */
+  readonly operationCode?: string;
 
   /**
    * Creates an API error carrying HTTP and Botbito operation details.
@@ -45,17 +48,20 @@ class ApiError extends Error {
    * @param status - HTTP response status.
    * @param operationStatus - Botbito operation outcome, when supplied.
    * @param operationId - Botbito operation identifier, when supplied.
+   * @param operationCode - Stable result code, when supplied.
    */
   constructor(
     message: string,
     status: number,
     operationStatus?: OperationResult['status'],
-    operationId?: string
+    operationId?: string,
+    operationCode?: string
   ) {
     super(message);
     this.status = status;
     this.operationStatus = operationStatus;
     this.operationId = operationId;
+    this.operationCode = operationCode;
   }
 }
 
@@ -109,11 +115,13 @@ const mutate = async <T>(path: string, method: 'POST' | 'PATCH', body: unknown):
       typeof result.error === 'string'
         ? result.error
         : `Request failed with status ${response.status}`;
+    const readableError = getReadableApiError(apiError);
     throw new ApiError(
-      message ?? getReadableApiError(apiError),
+      apiError === 'BOT_OPERATION_SERVICE_UNAVAILABLE' ? readableError : (message ?? readableError),
       response.status,
       operation?.status,
-      operation?.operationId
+      operation?.operationId,
+      operation?.result?.code
     );
   }
   operationKeys.delete(requestFingerprint);
