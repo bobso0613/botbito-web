@@ -204,16 +204,54 @@ it('preserves INVALID_INPUT details and its user message', async () => {
           status: 'failed',
           result: { code: 'INVALID_INPUT', message: 'Slot 9 does not exist.' },
         }),
-        { status: 400 }
+        { status: 409 }
       )
     )
   );
 
-  await expect(submitExportAction('guild-1', 'thread-1', 'finalize', {})).rejects.toMatchObject({
+  await expect(
+    submitSignupAction(
+      'guild-1',
+      'channel-1',
+      'add',
+      { input: '9', char: '', replaceOccupied: false },
+      'revision-1'
+    )
+  ).rejects.toMatchObject({
     message: 'Slot 9 does not exist.',
-    status: 400,
+    status: 409,
     operationCode: 'INVALID_INPUT',
     operationId: 'operation-invalid',
+  });
+});
+
+it('maps INVALID_INPUT when the operation has no message', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          operationId: 'operation-invalid',
+          status: 'failed',
+          result: { code: 'INVALID_INPUT' },
+        }),
+        { status: 409 }
+      )
+    )
+  );
+
+  await expect(
+    submitSignupAction(
+      'guild-1',
+      'channel-1',
+      'add',
+      { input: '9', char: '', replaceOccupied: false },
+      'revision-1'
+    )
+  ).rejects.toMatchObject({
+    message: 'Please correct the input and try again.',
+    status: 409,
+    operationCode: 'INVALID_INPUT',
   });
 });
 

@@ -65,6 +65,44 @@ class ApiError extends Error {
   }
 }
 
+const getMutationError = (result: unknown, status: number) => {
+  const operation =
+    result !== null && typeof result === 'object'
+      ? (result as unknown as Partial<OperationResult>)
+      : null;
+  let message: string | undefined;
+  if (
+    typeof result === 'object' &&
+    result !== null &&
+    'message' in result &&
+    typeof result.message === 'string'
+  ) {
+    message = result.message;
+  } else if (Boolean(operation?.result) && typeof operation?.result === 'object') {
+    message = operation.result.message;
+  }
+  const apiError =
+    typeof result === 'object' &&
+    result !== null &&
+    'error' in result &&
+    typeof result.error === 'string'
+      ? result.error
+      : `Request failed with status ${status}`;
+  const operationCode = operation?.result?.code;
+  const readableError = getReadableApiError(apiError);
+  const readableOperationCode =
+    typeof operationCode === 'string' ? getReadableApiError(operationCode) : undefined;
+  return {
+    code: operationCode,
+    id: operation?.operationId,
+    message:
+      apiError === 'BOT_OPERATION_SERVICE_UNAVAILABLE'
+        ? readableError
+        : (message ?? readableOperationCode ?? readableError),
+    status: operation?.status,
+  };
+};
+
 /**
  * Sends a cookie-authenticated JSON mutation with a stable idempotency key.
  *
@@ -93,36 +131,8 @@ const mutate = async <T>(path: string, method: 'POST' | 'PATCH', body: unknown):
   });
   const result = (await response.json().catch(() => null)) as T | null;
   if (!response.ok) {
-    const operation =
-      result !== null && typeof result === 'object'
-        ? (result as unknown as Partial<OperationResult>)
-        : null;
-    let message: string | undefined;
-    if (
-      typeof result === 'object' &&
-      result !== null &&
-      'message' in result &&
-      typeof result.message === 'string'
-    ) {
-      message = result.message;
-    } else if (Boolean(operation?.result) && typeof operation?.result === 'object') {
-      message = operation.result.message;
-    }
-    const apiError =
-      typeof result === 'object' &&
-      result !== null &&
-      'error' in result &&
-      typeof result.error === 'string'
-        ? result.error
-        : `Request failed with status ${response.status}`;
-    const readableError = getReadableApiError(apiError);
-    throw new ApiError(
-      apiError === 'BOT_OPERATION_SERVICE_UNAVAILABLE' ? readableError : (message ?? readableError),
-      response.status,
-      operation?.status,
-      operation?.operationId,
-      operation?.result?.code
-    );
+    const error = getMutationError(result, response.status);
+    throw new ApiError(error.message, response.status, error.status, error.id, error.code);
   }
   operationKeys.delete(requestFingerprint);
   return result as T;
