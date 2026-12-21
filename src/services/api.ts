@@ -1,7 +1,30 @@
-import type { BotbitoGuild, DiscordUser, GuildDashboard, OperationResult } from '../types/api';
+import type {
+  BotbitoGuild,
+  DiscordUser,
+  GuildDashboardExports,
+  GuildDashboardPayouts,
+  GuildDashboardSettings,
+  GuildDashboardSignups,
+  GuildDashboardStats,
+  GuildDashboardSummary,
+  OperationResult,
+} from '../types/api';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 const operationKeys = new Map<string, string>();
+const readableApiErrors = new Map<string, string>([
+  ['ADMINISTRATOR_REQUIRED', 'Administrator permission is required for this action.'],
+  ['BOT_OPERATION_SERVICE_UNAVAILABLE', 'Botbito is temporarily unable to process this action.'],
+  ['GUILD_FORBIDDEN', 'This Discord server is not available for your account.'],
+  ['GUILD_SETTINGS_NOT_FOUND', 'Guild settings are not available yet.'],
+  ['INTERNAL_ERROR', 'Botbito could not complete this request. Try again.'],
+  ['INVALID_INPUT', 'Please correct the input and try again.'],
+  ['OAUTH_REVALIDATION_FAILED', 'Your Discord session could not be refreshed. Sign in again.'],
+  ['OPERATION_ID_CONFLICT', 'This operation conflicts with an existing request.'],
+  ['UNAUTHENTICATED', 'Your Discord session has expired. Sign in again.'],
+]);
+
+const getReadableApiError = (message: string) => readableApiErrors.get(message) ?? message;
 
 /**
  * Error returned when the Botbito API responds with a non-success status.
@@ -16,6 +39,8 @@ class ApiError extends Error {
   readonly operationStatus?: OperationResult['status'];
   /** Identifier assigned to the failed operation, when available. */
   readonly operationId?: string;
+  /** Stable result code returned by the failed operation, when available. */
+  readonly operationCode?: string;
 
   /**
    * Creates an API error carrying HTTP and Botbito operation details.
@@ -23,19 +48,73 @@ class ApiError extends Error {
    * @param status - HTTP response status.
    * @param operationStatus - Botbito operation outcome, when supplied.
    * @param operationId - Botbito operation identifier, when supplied.
+   * @param operationCode - Stable result code, when supplied.
    */
   constructor(
     message: string,
     status: number,
     operationStatus?: OperationResult['status'],
-    operationId?: string
+    operationId?: string,
+    operationCode?: string
   ) {
     super(message);
     this.status = status;
     this.operationStatus = operationStatus;
     this.operationId = operationId;
+    this.operationCode = operationCode;
   }
 }
+
+interface MutationErrorDetails {
+  code?: string;
+  id?: string;
+  message: string;
+  status?: OperationResult['status'];
+}
+
+/**
+ * Extracts user-facing details and operation metadata from a failed mutation response.
+ * @param result - Parsed response body from the failed request.
+ * @param status - HTTP response status used for a generic fallback.
+ * @returns Normalized message and optional operation metadata.
+ */
+const getMutationError = (result: unknown, status: number): MutationErrorDetails => {
+  const operation =
+    result !== null && typeof result === 'object'
+      ? (result as unknown as Partial<OperationResult>)
+      : null;
+  let message: string | undefined;
+  if (
+    typeof result === 'object' &&
+    result !== null &&
+    'message' in result &&
+    typeof result.message === 'string'
+  ) {
+    message = result.message;
+  } else if (Boolean(operation?.result) && typeof operation?.result === 'object') {
+    message = operation.result.message;
+  }
+  const apiError =
+    typeof result === 'object' &&
+    result !== null &&
+    'error' in result &&
+    typeof result.error === 'string'
+      ? result.error
+      : `Request failed with status ${status}`;
+  const operationCode = operation?.result?.code;
+  const readableError = getReadableApiError(apiError);
+  const readableOperationCode =
+    typeof operationCode === 'string' ? readableApiErrors.get(operationCode) : undefined;
+  return {
+    code: operationCode,
+    id: operation?.operationId,
+    message:
+      apiError === 'BOT_OPERATION_SERVICE_UNAVAILABLE'
+        ? readableError
+        : (message ?? readableOperationCode ?? readableError),
+    status: operation?.status,
+  };
+};
 
 /**
  * Sends a cookie-authenticated JSON mutation with a stable idempotency key.
@@ -65,26 +144,8 @@ const mutate = async <T>(path: string, method: 'POST' | 'PATCH', body: unknown):
   });
   const result = (await response.json().catch(() => null)) as T | null;
   if (!response.ok) {
-    const operation =
-      result !== null && typeof result === 'object'
-        ? (result as unknown as Partial<OperationResult>)
-        : null;
-    const message =
-      Boolean(operation?.result) && typeof operation?.result === 'object'
-        ? operation.result.message
-        : undefined;
-    throw new ApiError(
-      message ??
-        (typeof result === 'object' &&
-        result !== null &&
-        'error' in result &&
-        typeof result.error === 'string'
-          ? result.error
-          : `Request failed with status ${response.status}`),
-      response.status,
-      operation?.status,
-      operation?.operationId
-    );
+    const error = getMutationError(result, response.status);
+    throw new ApiError(error.message, response.status, error.status, error.id, error.code);
   }
   operationKeys.delete(requestFingerprint);
   return result as T;
@@ -108,7 +169,7 @@ const request = async <T>(path: string): Promise<T> => {
       body !== null && typeof body === 'object' && 'error' in body && typeof body.error === 'string'
         ? body.error
         : `Request failed with status ${response.status}`;
-    throw new ApiError(message, response.status);
+    throw new ApiError(getReadableApiError(message), response.status);
   }
   return body as T;
 };
@@ -130,14 +191,56 @@ export const getCurrentUser = () =>
 export const getGuilds = () =>
   request<{ guilds: BotbitoGuild[] }>('/api/guilds').then(({ guilds }) => guilds);
 
+const dashboardPath = (guildId: string, section: string) =>
+  `/api/guilds/${encodeURIComponent(guildId)}/dashboard/${section}`;
+
 /**
- * Loads the complete dashboard snapshot for a guild.
- * @param guildId - Discord guild identifier; it is URL-encoded before use.
- * @returns The guild's payout, signup, export, statistics, and settings data.
- * @throws {ApiError} When access is denied or the request otherwise fails.
+ * Loads the guild identity and permission summary card.
+ * @param guildId - Discord guild identifier.
+ * @returns Guild summary section data.
  */
-export const getGuildDashboard = (guildId: string) =>
-  request<GuildDashboard>(`/api/guilds/${encodeURIComponent(guildId)}/dashboard`);
+export const getGuildDashboardSummary = (guildId: string) =>
+  request<GuildDashboardSummary>(dashboardPath(guildId, 'summary'));
+
+/**
+ * Loads payout totals and member balances.
+ * @param guildId - Discord guild identifier.
+ * @returns Payout section data.
+ */
+export const getGuildDashboardPayouts = (guildId: string) =>
+  request<GuildDashboardPayouts>(dashboardPath(guildId, 'payouts'));
+
+/**
+ * Loads accessible active signup sheets.
+ * @param guildId - Discord guild identifier.
+ * @returns Signup section data.
+ */
+export const getGuildDashboardSignups = (guildId: string) =>
+  request<GuildDashboardSignups>(dashboardPath(guildId, 'signups'));
+
+/**
+ * Loads accessible payout export history.
+ * @param guildId - Discord guild identifier.
+ * @returns Export section data.
+ */
+export const getGuildDashboardExports = (guildId: string) =>
+  request<GuildDashboardExports>(dashboardPath(guildId, 'exports'));
+
+/**
+ * Loads personal and guild payout statistics.
+ * @param guildId - Discord guild identifier.
+ * @returns Statistics section data.
+ */
+export const getGuildDashboardStats = (guildId: string) =>
+  request<GuildDashboardStats>(dashboardPath(guildId, 'stats'));
+
+/**
+ * Loads the public guild settings shown by the dashboard.
+ * @param guildId - Discord guild identifier.
+ * @returns Settings section data.
+ */
+export const getGuildDashboardSettings = (guildId: string) =>
+  request<GuildDashboardSettings>(dashboardPath(guildId, 'settings'));
 
 /**
  * Submits an action for a signup sheet.

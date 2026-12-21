@@ -47,6 +47,8 @@ export interface SignupSlot {
   role: string;
   /** Signup owner's display name, or `null` for an empty slot. */
   signupDisplayName: string | null;
+  /** Signup owner's Discord user ID, when supplied by the web API. */
+  signupUserId?: string | null;
   /** Character-specific note, or `null` when none is set. */
   charNote: string | null;
   /** Whether the signup is marked tentative ("TBC"). */
@@ -95,6 +97,13 @@ export interface StatEntry {
   joinedRuns: number;
   totalRuns: number;
 }
+
+export type GuildDashboardSummary = Pick<GuildDashboard, 'guild'>;
+export type GuildDashboardPayouts = Pick<GuildDashboard, 'payout'>;
+export type GuildDashboardSignups = Pick<GuildDashboard, 'signups'>;
+export type GuildDashboardExports = Pick<GuildDashboard, 'exports'>;
+export type GuildDashboardStats = Pick<GuildDashboard, 'stats'>;
+export type GuildDashboardSettings = Pick<GuildDashboard, 'settings'>;
 
 /** Complete data snapshot consumed by the guild dashboard. */
 export interface GuildDashboard {

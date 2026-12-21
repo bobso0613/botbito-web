@@ -2,7 +2,12 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import {
   getCurrentUser,
-  getGuildDashboard,
+  getGuildDashboardExports,
+  getGuildDashboardPayouts,
+  getGuildDashboardSettings,
+  getGuildDashboardSignups,
+  getGuildDashboardStats,
+  getGuildDashboardSummary,
   getGuilds,
   submitExportAction,
   submitPayoutRelease,
@@ -40,15 +45,26 @@ it('loads the current user with session credentials', async () => {
   );
 });
 
-it('encodes the guild ID for dashboard requests', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 200 })));
+it('loads encoded dashboard sections independently', async () => {
+  const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+  vi.stubGlobal('fetch', fetchMock);
 
-  await getGuildDashboard('guild/one');
+  await getGuildDashboardSummary('guild/one');
+  await getGuildDashboardPayouts('guild/one');
+  await getGuildDashboardSignups('guild/one');
+  await getGuildDashboardExports('guild/one');
+  await getGuildDashboardStats('guild/one');
+  await getGuildDashboardSettings('guild/one');
 
-  expect(fetch).toHaveBeenCalledWith(
-    `${apiOrigin}/api/guilds/guild%2Fone/dashboard`,
-    expect.any(Object)
-  );
+  const paths = fetchMock.mock.calls.map(([url]) => String(url));
+  expect(paths).toEqual([
+    `${apiOrigin}/api/guilds/guild%2Fone/dashboard/summary`,
+    `${apiOrigin}/api/guilds/guild%2Fone/dashboard/payouts`,
+    `${apiOrigin}/api/guilds/guild%2Fone/dashboard/signups`,
+    `${apiOrigin}/api/guilds/guild%2Fone/dashboard/exports`,
+    `${apiOrigin}/api/guilds/guild%2Fone/dashboard/stats`,
+    `${apiOrigin}/api/guilds/guild%2Fone/dashboard/settings`,
+  ]);
 });
 
 it('surfaces API error messages with the status code', async () => {
@@ -65,6 +81,31 @@ it('surfaces API error messages with the status code', async () => {
     message: 'Guild access denied.',
     status: 403,
   });
+});
+
+it('maps known API error codes to readable messages', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ error: 'GUILD_SETTINGS_NOT_FOUND' }), { status: 404 })
+      )
+  );
+
+  await expect(getGuildDashboardSettings('guild-1')).rejects.toMatchObject({
+    message: 'Guild settings are not available yet.',
+    status: 404,
+  });
+});
+
+it('does not interpret inherited object keys as API error codes', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'toString' }), { status: 500 }))
+  );
+
+  await expect(getCurrentUser()).rejects.toMatchObject({ message: 'toString', status: 500 });
 });
 
 it('submits revision-aware signup actions with idempotency and cookies', async () => {
@@ -128,6 +169,138 @@ it('loads guilds and constructs each mutation endpoint', async () => {
       `${apiOrigin}/api/guilds/guild-1/payouts/releases`,
       `${apiOrigin}/api/guilds/guild-1/settings`,
     ])
+  );
+});
+
+it('uses the safe mapping for bot operation service failures', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          error: 'BOT_OPERATION_SERVICE_UNAVAILABLE',
+          message: 'Start the bot gateway process and retry.',
+        }),
+        { status: 503 }
+      )
+    )
+  );
+
+  await expect(submitExportAction('guild-1', 'thread-1', 'resyncexport', {})).rejects.toMatchObject(
+    {
+      message: 'Botbito is temporarily unable to process this action.',
+      status: 503,
+    }
+  );
+});
+
+it('preserves INVALID_INPUT details and its user message', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          operationId: 'operation-invalid',
+          status: 'failed',
+          result: { code: 'INVALID_INPUT', message: 'Slot 9 does not exist.' },
+        }),
+        { status: 409 }
+      )
+    )
+  );
+
+  await expect(
+    submitSignupAction(
+      'guild-1',
+      'channel-1',
+      'add',
+      { input: '9', char: '', replaceOccupied: false },
+      'revision-1'
+    )
+  ).rejects.toMatchObject({
+    message: 'Slot 9 does not exist.',
+    status: 409,
+    operationCode: 'INVALID_INPUT',
+    operationId: 'operation-invalid',
+  });
+});
+
+it('maps INVALID_INPUT when the operation has no message', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          operationId: 'operation-invalid',
+          status: 'failed',
+          result: { code: 'INVALID_INPUT' },
+        }),
+        { status: 409 }
+      )
+    )
+  );
+
+  await expect(
+    submitSignupAction(
+      'guild-1',
+      'channel-1',
+      'add',
+      { input: '9', char: '', replaceOccupied: false },
+      'revision-1'
+    )
+  ).rejects.toMatchObject({
+    message: 'Please correct the input and try again.',
+    status: 409,
+    operationCode: 'INVALID_INPUT',
+  });
+});
+
+it('falls back safely when an operation code has no mapped message', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          operationId: 'operation-stale',
+          status: 'failed',
+          result: { code: 'STALE_OPERATION' },
+        }),
+        { status: 409 }
+      )
+    )
+  );
+
+  await expect(
+    submitSignupAction(
+      'guild-1',
+      'channel-1',
+      'add',
+      { input: '1', char: '', replaceOccupied: false },
+      'revision-1'
+    )
+  ).rejects.toMatchObject({
+    message: 'Request failed with status 409',
+    status: 409,
+    operationCode: 'STALE_OPERATION',
+    operationId: 'operation-stale',
+  });
+});
+
+it('prefers a top-level mutation error message when no special code is present', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ error: 'UNKNOWN_ERROR', message: 'Helpful detail.' }), {
+        status: 500,
+      })
+    )
+  );
+
+  await expect(submitExportAction('guild-1', 'thread-1', 'resyncexport', {})).rejects.toMatchObject(
+    {
+      message: 'Helpful detail.',
+      status: 500,
+    }
   );
 });
 
