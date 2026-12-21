@@ -37,14 +37,17 @@ same path without its trailing slash, for example `/botbito-web`. The
 configured origin must match the web API's CORS and Discord OAuth settings.
 
 The included `public/.htaccess` is copied into `dist/`. It provides the SPA
-fallback and attempts to reverse-proxy `/botbito-web/api` and
-`/botbito-web/auth` to the loopback web API on port 3001. Upload the hidden
-`.htaccess` file together with the rest of `dist/`.
+fallback and reverse-proxies the relative `api` and `auth` paths to the
+loopback web API on port 3001, so it works at any configured Vite base path.
+Upload the hidden `.htaccess` file together with the rest of `dist/`.
 
 Some Apache/cPanel hosts deny loopback proxy targets in directory-level
 `.htaccess` files. If the Node request succeeds on `127.0.0.1:3001` but the
 public URL returns an Apache 403, configure equivalent `ProxyPass` rules in the
-site's virtual-host include. `mod_proxy` and `mod_proxy_http` must be enabled.
+site's virtual-host include. `mod_rewrite`, `mod_proxy`, and `mod_proxy_http`
+must be enabled, and Apache must allow the `.htaccess` directives through
+`AllowOverride AuthConfig FileInfo Options`. Enable `mod_headers` as well to
+preserve the public HTTPS scheme in `X-Forwarded-Proto`.
 A working include shape is:
 
 ```apache
@@ -60,10 +63,12 @@ ProxyPassReverse /botbito-web/auth/ http://127.0.0.1:3001/auth/
 </LocationMatch>
 ```
 
-For the web API process, set `WEB_APP_ORIGIN` to the full dashboard URL with a
-trailing slash and set `DISCORD_OAUTH_REDIRECT_URI` to
-`<dashboard-url>/auth/discord/callback`. Restart the process after changing its
-environment.
+For the web API process, set `WEB_APP_ORIGIN` to the full dashboard URL,
+including its deployment path, for post-OAuth redirects. For example, use
+`https://<host>/botbito-web/`. Set `DISCORD_OAUTH_REDIRECT_URI` to the exact
+registered Discord callback URL, for example
+`https://<host>/botbito-web/auth/discord/callback` (with only one slash after
+`botbito-web`). Restart the process after changing its environment.
 
 ## Commands
 

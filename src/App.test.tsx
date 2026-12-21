@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import App from './App';
+import App, { deriveAppBasename } from './App';
 
 const auth = vi.hoisted(() => ({
   status: 'loading' as 'loading' | 'anonymous' | 'authenticated' | 'error',
@@ -26,6 +26,14 @@ beforeEach(() => {
 });
 
 describe('App', () => {
+  it.each([
+    ['/', '/'],
+    ['', '/'],
+    ['/botbito-web/', '/botbito-web'],
+  ])('derives the router basename from %j', (baseUrl, expected) => {
+    expect(deriveAppBasename(baseUrl)).toBe(expected);
+  });
+
   it('renders loading state', () => {
     render(<App />);
     expect(screen.getByText(/Loading your Botbito guilds/)).toBeInTheDocument();

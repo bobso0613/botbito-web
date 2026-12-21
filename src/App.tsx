@@ -6,7 +6,14 @@ import { DashboardLayout } from './layouts/DashboardLayout';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
 
-const APP_BASENAME = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
+/**
+ * Normalizes a Vite base URL for React Router.
+ * @param baseUrl The configured Vite base URL.
+ * @returns The base path without a trailing slash, or root for an empty value.
+ */
+export const deriveAppBasename = (baseUrl: string): string => baseUrl.replace(/\/$/, '') || '/';
+
+const APP_BASENAME = deriveAppBasename(import.meta.env.BASE_URL);
 
 /**
  * Selects login, loading, error, or authenticated routing based on auth state.

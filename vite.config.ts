@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
   });
   const env = loadEnv(mode, import.meta.dirname, '');
   const proxyTarget = env.VITE_DEV_API_PROXY_TARGET ?? 'https://localhost:3001';
-  const base = env.VITE_APP_BASE_PATH ?? '/';
+  const base = env.VITE_APP_BASE_PATH || '/';
 
   return {
     base,

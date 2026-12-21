@@ -3,13 +3,12 @@ RewriteEngine On
 Require all granted
 
 # Preserve the public HTTPS scheme for the loopback Node process.
-RequestHeader set X-Forwarded-Proto "https"
+<IfModule mod_headers.c>
+  RequestHeader set X-Forwarded-Proto "https"
+</IfModule>
 
 # Forward dashboard API and OAuth requests to the loopback Node process.
-RewriteCond %{REQUEST_URI} ^/botbito-web/api(?:/|$)
 RewriteRule ^api(?:/(.*))?$ http://127.0.0.1:3001/api/$1 [P,L,QSA]
-
-RewriteCond %{REQUEST_URI} ^/botbito-web/auth(?:/|$)
 RewriteRule ^auth(?:/(.*))?$ http://127.0.0.1:3001/auth/$1 [P,L,QSA]
 
 # Let React Router handle direct visits to client-side routes.
