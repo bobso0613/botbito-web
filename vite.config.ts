@@ -1,8 +1,8 @@
-import path from 'node:path'
+import path from 'node:path';
 
-import tailwindcss from '@tailwindcss/vite'
-import basicSsl from '@vitejs/plugin-basic-ssl'
-import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite';
+import basicSsl from '@vitejs/plugin-basic-ssl';
+import react from '@vitejs/plugin-react';
 import { config } from 'dotenv';
 import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -15,10 +15,11 @@ export default defineConfig(({ mode }) => {
     quiet: true,
   });
   const env = loadEnv(mode, import.meta.dirname, '');
-  const proxyTarget =
-    env.VITE_DEV_API_PROXY_TARGET ?? 'https://localhost:3001';
+  const proxyTarget = env.VITE_DEV_API_PROXY_TARGET ?? 'https://localhost:3001';
+  const base = env.VITE_APP_BASE_PATH ?? '/';
 
   return {
+    base,
     plugins: [react(), tailwindcss(), basicSsl()],
     resolve: {
       alias: {
@@ -65,4 +66,4 @@ export default defineConfig(({ mode }) => {
       },
     },
   };
-})
+});

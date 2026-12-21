@@ -27,10 +27,43 @@ Those three local files are ignored by Git:
 
 ```text
 VITE_API_BASE_URL=https://localhost:3001
+VITE_APP_BASE_PATH=/
 VITE_DEV_API_PROXY_TARGET=https://localhost:3001
 ```
 
-The configured origin must match the web API's CORS and Discord OAuth settings.
+For a subdirectory deployment, set `VITE_APP_BASE_PATH` to the public path with
+a trailing slash, for example `/botbito-web/`. Set `VITE_API_BASE_URL` to the
+same path without its trailing slash, for example `/botbito-web`. The
+configured origin must match the web API's CORS and Discord OAuth settings.
+
+The included `public/.htaccess` is copied into `dist/`. It provides the SPA
+fallback and attempts to reverse-proxy `/botbito-web/api` and
+`/botbito-web/auth` to the loopback web API on port 3001. Upload the hidden
+`.htaccess` file together with the rest of `dist/`.
+
+Some Apache/cPanel hosts deny loopback proxy targets in directory-level
+`.htaccess` files. If the Node request succeeds on `127.0.0.1:3001` but the
+public URL returns an Apache 403, configure equivalent `ProxyPass` rules in the
+site's virtual-host include. `mod_proxy` and `mod_proxy_http` must be enabled.
+A working include shape is:
+
+```apache
+ProxyPreserveHost On
+ProxyPass        /botbito-web/api/  http://127.0.0.1:3001/api/
+ProxyPassReverse /botbito-web/api/  http://127.0.0.1:3001/api/
+ProxyPass        /botbito-web/auth/ http://127.0.0.1:3001/auth/
+ProxyPassReverse /botbito-web/auth/ http://127.0.0.1:3001/auth/
+
+<LocationMatch "^/botbito-web/(?:api|auth)(?:/|$)">
+  Require all granted
+  RequestHeader set X-Forwarded-Proto "https"
+</LocationMatch>
+```
+
+For the web API process, set `WEB_APP_ORIGIN` to the full dashboard URL with a
+trailing slash and set `DISCORD_OAUTH_REDIRECT_URI` to
+`<dashboard-url>/auth/discord/callback`. Restart the process after changing its
+environment.
 
 ## Commands
 

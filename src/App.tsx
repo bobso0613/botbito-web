@@ -6,6 +6,8 @@ import { DashboardLayout } from './layouts/DashboardLayout';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
 
+const APP_BASENAME = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
+
 /**
  * Selects login, loading, error, or authenticated routing based on auth state.
  * @returns The view for the current authentication lifecycle state.
@@ -50,7 +52,7 @@ const ProtectedApp = () => {
  * @returns The top-level Botbito web application.
  */
 const App = () => (
-  <BrowserRouter>
+  <BrowserRouter basename={APP_BASENAME}>
     <AuthProvider>
       <ProtectedApp />
     </AuthProvider>
