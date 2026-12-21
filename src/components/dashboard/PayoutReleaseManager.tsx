@@ -1,7 +1,7 @@
 import { type SyntheticEvent, useState } from 'react';
 
-import { submitPayoutRelease } from '../services/api';
-import { ActionMessage } from './ActionMessage';
+import { ApiError, submitPayoutRelease } from '../../services/api';
+import { ActionMessage } from '../ActionMessage';
 
 /**
  * Submits a payout release to the configured Botbito payout workflow.
@@ -9,11 +9,21 @@ import { ActionMessage } from './ActionMessage';
  * The form sends either the literal `"all"` or a comma-stripped numeric amount.
  * While the request is active, the submit control is disabled and duplicate UI
  * submissions are prevented. API errors are displayed in the component.
- * @param props - Discord guild identifier for the release operation.
+ * @param props - Discord guild identifier and dashboard refresh callback.
  * @param props.guildId - Discord guild identifier used for the release.
+ * @param props.onChanged - Refresh callback invoked after a successful release.
+ * @param props.onUnauthorized - Reloads authentication after a 401 mutation response.
  * @returns A disclosure containing the payout release form and operation state.
  */
-export const PayoutReleaseManager = ({ guildId }: { guildId: string }) => {
+export const PayoutReleaseManager = ({
+  guildId,
+  onChanged,
+  onUnauthorized,
+}: {
+  guildId: string;
+  onChanged: () => void;
+  onUnauthorized?: () => void;
+}) => {
   const [userId, setUserId] = useState('');
   const [channelId, setChannelId] = useState('');
   const [amount, setAmount] = useState('all');
@@ -31,7 +41,11 @@ export const PayoutReleaseManager = ({ guildId }: { guildId: string }) => {
     try {
       const result = await submitPayoutRelease(guildId, userId, channelId, numericAmount);
       setMessage(`Payout release posted to Discord (${result.operationId}).`);
+      onChanged();
     } catch (operationError) {
+      if (operationError instanceof ApiError && operationError.status === 401) {
+        onUnauthorized?.();
+      }
       setError(
         operationError instanceof Error ? operationError.message : 'The payout release failed.'
       );

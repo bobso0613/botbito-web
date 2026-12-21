@@ -5,6 +5,9 @@ import { useAuth } from './hooks/useAuth';
 import { DashboardLayout } from './layouts/DashboardLayout';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
+import { deriveAppBasename } from './utils/app-basename';
+
+const APP_BASENAME = deriveAppBasename(import.meta.env.BASE_URL);
 
 /**
  * Selects login, loading, error, or authenticated routing based on auth state.
@@ -50,7 +53,7 @@ const ProtectedApp = () => {
  * @returns The top-level Botbito web application.
  */
 const App = () => (
-  <BrowserRouter>
+  <BrowserRouter basename={APP_BASENAME}>
     <AuthProvider>
       <ProtectedApp />
     </AuthProvider>

@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { type ApiError, getCurrentUser, getGuilds } from '../services/api';
 import type { BotbitoGuild, DiscordUser } from '../types/api';
@@ -21,7 +21,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [guilds, setGuilds] = useState<BotbitoGuild[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  const reload = async () => {
+  const reload = useCallback(async () => {
     try {
       const [currentUser, applicableGuilds] = await Promise.all([getCurrentUser(), getGuilds()]);
       setUser(currentUser);
@@ -37,15 +37,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setStatus('error');
       }
     }
-  };
+  }, []);
 
   useEffect(() => {
     void Promise.resolve().then(reload);
-  }, []);
+  }, [reload]);
 
   const value = useMemo(
     () => ({ status, user, guilds, error, reload }),
-    [status, user, guilds, error]
+    [status, user, guilds, error, reload]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
