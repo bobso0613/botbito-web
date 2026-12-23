@@ -38,7 +38,7 @@ export const UserMenu = ({ user }: UserMenuProps) => {
         {user !== null && user.avatarUrl !== null && user.avatarUrl !== '' && (
           <img src={user.avatarUrl} alt="" className="h-8 w-8 rounded-full" />
         )}
-        <span className="whitespace-nowrap text-sm font-semibold">{user?.displayName}</span>
+        <span className="max-w-48 truncate text-sm font-semibold">{user?.displayName}</span>
         <DropdownChevron open={open} />
       </button>
       {open && (
