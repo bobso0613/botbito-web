@@ -41,19 +41,19 @@ describe('DashboardLayout', () => {
     );
 
     expect(screen.getByText('Alice')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Select Discord guild' }));
+    await user.click(screen.getByRole('button', { name: 'Select Discord server' }));
     expect(screen.getByRole('option', { name: 'Guild One' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Select Discord guild' }));
+    await user.click(screen.getByRole('button', { name: 'Select Discord server' }));
     expect(screen.queryByText('Overview')).not.toBeInTheDocument();
     expect(screen.queryByText('Payouts')).not.toBeInTheDocument();
     expect(screen.queryByText('Signups')).not.toBeInTheDocument();
     expect(screen.getByText('Outlet content')).toBeInTheDocument();
     expect(screen.getByText(/Botbito data is sourced/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Select Discord guild' }));
-    await user.click(screen.getByRole('option', { name: 'Select a guild' }));
-    expect(screen.getByRole('button', { name: 'Select Discord guild' })).toHaveTextContent(
-      'Select a guild'
+    await user.click(screen.getByRole('button', { name: 'Select Discord server' }));
+    await user.click(screen.getByRole('option', { name: 'Choose a Discord server' }));
+    expect(screen.getByRole('button', { name: 'Select Discord server' })).toHaveTextContent(
+      'Choose a Discord server'
     );
   });
 
@@ -71,7 +71,7 @@ describe('DashboardLayout', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('button', { name: 'Select Discord guild' })).toHaveTextContent(
+    expect(screen.getByRole('button', { name: 'Select Discord server' })).toHaveTextContent(
       'Guild One'
     );
 
@@ -79,7 +79,7 @@ describe('DashboardLayout', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Terms of Service' }));
 
     expect(screen.getByText('Terms document')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Select Discord guild' })).toHaveTextContent(
+    expect(screen.getByRole('button', { name: 'Select Discord server' })).toHaveTextContent(
       'Guild One'
     );
   });

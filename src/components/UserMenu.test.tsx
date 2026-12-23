@@ -24,6 +24,15 @@ beforeEach(() => {
 });
 
 describe('UserMenu', () => {
+  it('does not show the display name in a tooltip', async () => {
+    const user = userEvent.setup();
+    renderMenu();
+
+    await user.hover(screen.getByRole('button', { name: 'Open account menu' }));
+
+    expect(screen.getAllByText('Botbito')).toHaveLength(1);
+  });
+
   it('closes after navigating to a legal document', async () => {
     const user = userEvent.setup();
     renderMenu();
