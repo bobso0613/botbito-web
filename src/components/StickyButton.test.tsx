@@ -26,6 +26,29 @@ it('should accept scroll container reference', () => {
   expect(container).toBeDefined();
 });
 
+it('tracks only the page root when nested table scrolling is excluded', () => {
+  const root = document.createElement('div');
+  const child = document.createElement('div');
+  root.appendChild(child);
+  root.scrollTop = 0;
+  child.scrollTop = 250;
+  const scrollTo = vi.fn();
+  root.scrollTo = scrollTo;
+  child.scrollTo = vi.fn();
+
+  const { getByRole } = render(
+    React.createElement(StickyButton, {
+      scrollContainerRef: { current: root },
+      trackRootOnly: true,
+    })
+  );
+
+  fireEvent.click(getByRole('button', { name: 'Scroll to top' }));
+
+  expect(root.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+  expect(child.scrollTo).not.toHaveBeenCalled();
+});
+
 it('should render sticky button element', () => {
   const { container } = render(React.createElement(StickyButton, defaultProps));
   expect(container).toBeDefined();
@@ -101,7 +124,7 @@ it('should have up arrow span', () => {
 
 it.each([
   'rounded-full',
-  'absolute',
+  'fixed',
   'bottom-6',
   'right-6',
   'z-50',
@@ -239,7 +262,7 @@ it('should render button with proper positioning', () => {
   const { container } = render(React.createElement(StickyButton, defaultProps));
   const button = container.querySelector('button');
 
-  expect(button?.className).toContain('absolute');
+  expect(button?.className).toContain('fixed');
   expect(button?.className).toContain('bottom-6');
   expect(button?.className).toContain('right-6');
 });

@@ -1,16 +1,21 @@
 # Botbito Web
 
-React + TypeScript dashboard for Botbito's Discord guild data. The application
-uses Discord OAuth through the companion `web-api` runtime in
+React + TypeScript site for Botbito Discord. The application uses Discord
+OAuth through the companion `web-api` runtime in
 `botbito-discord-bot`; Discord client secrets and bot tokens remain server-side.
 
 ## Features
 
-- Shows only guilds shared by the authenticated user and the Botbito application.
-- Displays payout summaries, active signups, export history, statistics, and guild settings.
+- Public Commands page synchronized with the deployed bot through `GET /api/commands`.
+- Commands are grouped into Member, Run Organizer, and Admin tabs, with category
+  filtering, keyword search, sortable columns, and collapsed parameter details.
+- Public Botbito Discord Terms of Service and Privacy Policy pages.
+- Authenticated guild and user menus with persistent guild selection.
+- Responsive shared header, footer, background treatment, legal navigation,
+  virtualized tables, and scroll-to-top controls.
+- Dashboard placeholder for the upcoming redesign. Existing authenticated API
+  loaders and mutation service contracts remain in place for that work.
 - Uses secure, credentialed API requests and responsive Tailwind styling.
-- Sends authenticated signup, export, payout-thread, payout-release, and settings
-  operations through the bot runtime so matching Discord output is preserved.
 
 ## Development
 
@@ -23,10 +28,11 @@ npm run dev
 development certificate. Vite proxies `/api` and `/auth` to `https://localhost:3001`. The
 repository includes a tracked `.env.example`; copy it to local `.env`,
 `.env.development`, and `.env.production` files and adjust them per environment.
-Those three local files are ignored by Git:
+Those three local files are ignored by Git. Development should use the
+same-origin Vite proxy:
 
 ```text
-VITE_API_BASE_URL=https://localhost:3001
+VITE_API_BASE_URL=
 VITE_APP_BASE_PATH=/
 VITE_DEV_API_PROXY_TARGET=https://localhost:3001
 ```
@@ -63,12 +69,14 @@ ProxyPassReverse /botbito-web/auth/ http://127.0.0.1:3001/auth/
 </LocationMatch>
 ```
 
-For the web API process, set `WEB_APP_ORIGIN` to the full dashboard URL,
+For the web API process, set `WEB_APP_ORIGIN` to the full frontend URL,
 including its deployment path, for post-OAuth redirects. For example, use
 `https://<host>/botbito-web/`. Set `DISCORD_OAUTH_REDIRECT_URI` to the exact
 registered Discord callback URL, for example
 `https://<host>/botbito-web/auth/discord/callback` (with only one slash after
-`botbito-web`). Restart the process after changing its environment.
+`botbito-web`). In local development, the matching values are
+`https://localhost:5173` for both `WEB_APP_ORIGIN` and the callback origin.
+Restart the process after changing its environment.
 
 ## Commands
 
@@ -91,10 +99,11 @@ npm run preview
 - SonarCloud uses `sonar-project.properties` and the copied workflow.
 - Husky runs coverage, build, and documentation generation before each commit.
 
-The reusable component/test set includes tables, dropdowns, tabs, modals,
-tooltips, loading states, placeholders, error states, headers, footers, and
-scroll controls. Replay-specific components and assets are intentionally not
-included.
+The reusable component/test set includes virtualized tables, dropdowns, tabs,
+modals, tooltips, loading states, placeholders, error states, headers, footers,
+and scroll controls. CommandsPage is split into the page shell, audience panel,
+table, API hook, and command-guide utilities. Authenticated header controls are
+split into guild selection, user menu, and shared dropdown behavior.
 
 ## API contract
 
@@ -102,6 +111,7 @@ The web client expects:
 
 - `GET /api/me`
 - `GET /api/guilds`
+- `GET /api/commands` (public; no OAuth session required)
 - `GET /api/guilds/:guildId/dashboard/summary`
 - `GET /api/guilds/:guildId/dashboard/payouts`
 - `GET /api/guilds/:guildId/dashboard/signups`
@@ -111,10 +121,11 @@ The web client expects:
 - `GET /auth/discord`
 - `GET /auth/logout`
 
-All API requests include the secure HTTP-only session cookie. Mutations execute
-through the Discord bot's authoritative runtime and reproduce the corresponding
-channel, thread, embed, DM, and notification output. Conflicts and uncertain
-financial operations are surfaced explicitly rather than retried blindly.
+Authenticated API requests include the secure HTTP-only session cookie. The
+public command endpoint is generated from the same command guide and category
+mapping used by the bot's `/help` command, so the website remains synchronized
+with the deployed bot. Mutation services remain available for the future
+dashboard release and execute through the Discord bot's authoritative runtime.
 
 Payout releases require the configured payout contact and a Discord output
 channel ID. Occupied signup-slot replacement requires an explicit browser and

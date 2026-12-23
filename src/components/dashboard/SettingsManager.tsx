@@ -9,10 +9,14 @@ const buildSettingsPatch = (channelId: string, advancedPatch: string): Record<st
     ? (JSON.parse(advancedPatch) as Record<string, unknown>)
     : { payoutChannelId: channelId };
 
-interface SettingsManagerProps {
+export interface SettingsManagerProps {
+  /** Guild whose settings can be updated. */
   guild: BotbitoGuild;
+  /** Current persisted settings. */
   data: GuildDashboardSettings;
+  /** Refresh callback invoked after a successful mutation. */
   onChanged: () => void;
+  /** Optional expired-session handler. */
   onUnauthorized?: () => void;
 }
 

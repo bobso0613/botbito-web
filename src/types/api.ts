@@ -9,6 +9,26 @@ export interface DiscordUser {
   avatarUrl: string | null;
 }
 
+/** One command exposed by the Botbito Discord command guide. */
+export interface BotCommand {
+  name: string;
+  description: string;
+  audience: 'Member' | 'Run Organizer' | 'Admin';
+  summary?: string;
+  emoji: string;
+  parameters?: Array<{
+    name: string;
+    description: string;
+    required?: boolean;
+  }>;
+}
+
+/** Commands grouped in the order used by the bot's `/help` response. */
+export interface BotCommandCategory {
+  name: string;
+  commands: BotCommand[];
+}
+
 /** Guild visible to the authenticated user in the Botbito dashboard. */
 export interface BotbitoGuild {
   /** Discord guild snowflake identifier. */

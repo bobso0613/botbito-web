@@ -4,6 +4,7 @@ import { getComputedScrollTop, resolveScrollableTarget } from '@/utils/scroll-ut
 
 export type StickyButtonProps = {
   scrollContainerRef: RefObject<HTMLElement | null>;
+  trackRootOnly?: boolean;
 };
 
 /**
@@ -20,14 +21,17 @@ export type StickyButtonProps = {
  * fades in/out without layout shifts.
  * @param scrollContainerRef - Component properties.
  * @param scrollContainerRef.scrollContainerRef - Ref whose subtree supplies the scroll target.
+ * @param scrollContainerRef.trackRootOnly - Tracks only the root instead of nested scroll containers.
  * @returns The viewport- or tab-positioned scroll control.
  */
-export const StickyButton = ({ scrollContainerRef }: StickyButtonProps) => {
+export const StickyButton = ({ scrollContainerRef, trackRootOnly = false }: StickyButtonProps) => {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
-      const target = resolveScrollableTarget(scrollContainerRef);
+      const target = trackRootOnly
+        ? scrollContainerRef.current
+        : resolveScrollableTarget(scrollContainerRef);
       const { isVisible: visible } = getComputedScrollTop(target);
       setIsVisible(visible);
     };
@@ -55,10 +59,12 @@ export const StickyButton = ({ scrollContainerRef }: StickyButtonProps) => {
       window.removeEventListener('resize', handleScroll);
       mutationObserver?.disconnect();
     };
-  }, [scrollContainerRef]);
+  }, [scrollContainerRef, trackRootOnly]);
 
   const handleScrollTop = () => {
-    const target = resolveScrollableTarget(scrollContainerRef);
+    const target = trackRootOnly
+      ? scrollContainerRef.current
+      : resolveScrollableTarget(scrollContainerRef);
 
     if (target) {
       target.scrollTo({ top: 0, behavior: 'smooth' });
@@ -73,7 +79,7 @@ export const StickyButton = ({ scrollContainerRef }: StickyButtonProps) => {
       type="button"
       aria-label="Scroll to top"
       onClick={handleScrollTop}
-      className={`fixed md:absolute bottom-6 right-6 z-50 h-12 w-12 rounded-full border border-sky-300/50 bg-sky-500/90 text-white shadow-lg shadow-sky-900/30 transition-all duration-200 hover:-translate-y-0.5 hover:bg-sky-400 ${
+      className={`fixed right-4 bottom-4 z-50 h-12 w-12 rounded-full border border-sky-300/50 bg-sky-500/90 text-white shadow-lg shadow-sky-900/30 transition-all duration-200 hover:-translate-y-0.5 hover:bg-sky-400 sm:right-6 sm:bottom-6 ${
         isVisible ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
       }`}
     >

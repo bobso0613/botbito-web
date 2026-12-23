@@ -31,6 +31,8 @@ export interface SkeletonLoaderProps {
 export interface HeaderProps {
   logoText?: string;
   routes: RouteObject[];
+  /** Optional content rendered on the right, such as authenticated account controls. */
+  rightContent?: ReactNode;
 }
 
 /** Full-page loading indicator props. */
@@ -73,6 +75,8 @@ export interface TableProps {
   virtualColumnWeights?: number[];
   /** Reduces table cell padding. */
   compact?: boolean;
+  /** Stacks cells vertically on mobile while retaining columns on larger screens. */
+  stackOnMobile?: boolean;
   /** Optional row-level classes aligned with the original `rows` indices. */
   rowBackgroundClassNames?: string[];
 }
@@ -110,4 +114,6 @@ export interface TooltipProps {
 export interface StickyButtonProps {
   /** Ref to the component subtree from which a nested scroll container is resolved. */
   scrollContainerRef: RefObject<HTMLElement | null>;
+  /** Tracks the root ref directly instead of selecting a nested scrollable descendant. */
+  trackRootOnly?: boolean;
 }
