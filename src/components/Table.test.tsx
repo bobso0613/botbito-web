@@ -339,10 +339,13 @@ it('renders virtualized rows and responds to resize observers', () => {
 
 it('disables virtualization on mobile viewports', () => {
   const originalMatchMedia = window.matchMedia;
-  window.matchMedia = vi.fn().mockReturnValue({
-    matches: true,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
+  window.matchMedia = vi.fn(function (this: Window) {
+    if (this !== window) throw new TypeError('Illegal invocation');
+    return {
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    } as unknown as MediaQueryList;
   });
 
   const { container } = render(

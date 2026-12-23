@@ -36,7 +36,7 @@ export interface DashboardContentProps {
  * Placeholder for the upcoming dashboard redesign.
  *
  * The prop contract is intentionally retained so the existing API-backed
- * section loaders continue to compile and remain available during the overhaul.
+ * section types continue to compile and remain available during the overhaul.
  * @param props - Existing dashboard data and guild context.
  * @param props.guild - Selected guild.
  * @returns Coming-soon dashboard placeholder.

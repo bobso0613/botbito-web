@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useDismissOnOutsideClick } from '../hooks/useDismissOnOutsideClick';
 import { logoutUrl } from '../services/api';
 import type { DiscordUser } from '../types/api';
+import { setSelectedGuildId } from '../utils/selected-guild';
 import { DropdownChevron } from './DropdownChevron';
 
 export interface UserMenuProps {
@@ -50,6 +51,7 @@ export const UserMenu = ({ user }: UserMenuProps) => {
             role="menuitem"
             to="/botbito-discord/terms-of-service"
             className="block rounded-md px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 hover:text-white"
+            onClick={closeMenu}
           >
             Terms of Service
           </Link>
@@ -57,6 +59,7 @@ export const UserMenu = ({ user }: UserMenuProps) => {
             role="menuitem"
             to="/botbito-discord/privacy-policy"
             className="block rounded-md px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 hover:text-white"
+            onClick={closeMenu}
           >
             Privacy Policy
           </Link>
@@ -65,6 +68,10 @@ export const UserMenu = ({ user }: UserMenuProps) => {
             role="menuitem"
             href={logoutUrl}
             className="block rounded-md px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 hover:text-white"
+            onClick={() => {
+              setSelectedGuildId('');
+              closeMenu();
+            }}
           >
             Log out
           </a>

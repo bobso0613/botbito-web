@@ -27,10 +27,8 @@ const getGuildAvailabilityMessage = (count: number): string => {
 /**
  * Displays Botbito data for the guild selected by the route.
  *
- * Each dashboard section is loaded with an independent cookie-authenticated
- * request and can retry or refresh without blocking the other sections. Errors
- * are associated with the guild identifier so stale responses do not appear for
- * the current route.
+ * The placeholder retains the dashboard section hook and prop contracts for the
+ * upcoming redesign without issuing the API requests until content consumes them.
  * The page does not render settings or mutation controls until the authenticated
  * guild list confirms that the requested server is available.
  * @param props - Route-view options.
@@ -44,7 +42,7 @@ export const DashboardPage = ({ requiresGuildSelection = false }: DashboardPageP
     () => guilds.find((guild) => guild.id === guildId),
     [guilds, guildId]
   );
-  const requestGuildId = selectedGuild ? guildId : undefined;
+  const requestGuildId: string | undefined = undefined;
   const summary = useDashboardSection(requestGuildId, getGuildDashboardSummary);
   const payouts = useDashboardSection(requestGuildId, getGuildDashboardPayouts);
   const signups = useDashboardSection(requestGuildId, getGuildDashboardSignups);

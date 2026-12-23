@@ -153,6 +153,27 @@ it('collapses navigation behind a menu on mobile', async () => {
   expect(document.querySelector('#mobile-navigation')).toBeInTheDocument();
 });
 
+it('closes the mobile navigation after selecting a link', async () => {
+  const user = userEvent.setup();
+  render(
+    React.createElement(
+      BrowserRouter,
+      {},
+      React.createElement(Header, {
+        routes: [{ path: '/privacy', handle: { label: 'Privacy Policy' } }],
+      })
+    )
+  );
+
+  const menuButton = screen.getByRole('button', { name: 'Menu' });
+  await user.click(menuButton);
+  const privacyLinks = screen.getAllByRole('link', { name: 'Privacy Policy' });
+  await user.click(privacyLinks.at(-1)!);
+
+  expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+  expect(document.querySelector('#mobile-navigation')).not.toBeInTheDocument();
+});
+
 it('marks Dashboard active on guild dashboard routes', () => {
   window.history.pushState({}, '', '/guilds/guild-1');
   render(

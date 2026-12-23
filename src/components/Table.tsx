@@ -28,17 +28,16 @@ const VIEWPORT_BOTTOM_GAP = 24;
 const VIEWPORT_SAFETY_BUFFER = 12;
 const MOBILE_BREAKPOINT = 640;
 
-const getMatchMedia = () => (window as unknown as { matchMedia?: Window['matchMedia'] }).matchMedia;
+const hasMatchMedia = () => typeof window.matchMedia === 'function';
 
 const useIsMobile = () => {
   const [isMobile, setIsMobile] = useState(
-    () => getMatchMedia() !== undefined && window.innerWidth < MOBILE_BREAKPOINT
+    () => hasMatchMedia() && window.innerWidth < MOBILE_BREAKPOINT
   );
 
   useEffect(() => {
-    const matchMedia = getMatchMedia();
-    if (matchMedia === undefined) return () => {};
-    const mediaQuery = matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
+    if (!hasMatchMedia()) return () => {};
+    const mediaQuery = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
 
     const update = () => setIsMobile(mediaQuery.matches);
     update();

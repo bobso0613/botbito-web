@@ -85,7 +85,7 @@ export const BotbitoDiscordLegalPage = ({ title }: BotbitoDiscordLegalPageProps)
           <div className="space-y-6">
             {document.sections.map((section) => (
               <section key={section.heading} className="space-y-3">
-                <h3 className="text-lg font-semibold text-slate-100">{section.heading}</h3>
+                <h2 className="text-lg font-semibold text-slate-100">{section.heading}</h2>
                 <div className="space-y-3 rounded-md border border-slate-700 p-4">
                   {section.paragraphs.map((paragraph) => (
                     <p key={paragraph}>{paragraph}</p>

@@ -42,7 +42,7 @@ export const LegalLayout = () => {
             </main>
             <Footer />
           </div>
-          <StickyButton scrollContainerRef={scrollContainerRef} />
+          <StickyButton scrollContainerRef={scrollContainerRef} trackRootOnly />
         </div>
       </div>
     </div>

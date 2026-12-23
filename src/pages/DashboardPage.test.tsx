@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,7 +6,6 @@ import type { GuildDashboard } from '@/types/api';
 
 import type * as ApiModule from '../services/api';
 import {
-  ApiError,
   getGuildDashboardExports,
   getGuildDashboardPayouts,
   getGuildDashboardSettings,
@@ -91,18 +90,18 @@ beforeEach(() => {
 });
 
 describe('DashboardPage', () => {
-  it('renders the coming-soon placeholder while retaining API requests', async () => {
+  it('renders the coming-soon placeholder without requesting unused dashboard data', () => {
     renderPage();
 
-    expect(await screen.findByText('Test Guild')).toBeInTheDocument();
+    expect(screen.getByText('Test Guild')).toBeInTheDocument();
     expect(screen.getByText('Coming soon')).toBeInTheDocument();
     expect(screen.queryByText('Payout summary')).not.toBeInTheDocument();
-    expect(getGuildDashboardSummary).toHaveBeenCalledWith('guild-1');
-    expect(getGuildDashboardPayouts).toHaveBeenCalledWith('guild-1');
-    expect(getGuildDashboardSignups).toHaveBeenCalledWith('guild-1');
-    expect(getGuildDashboardExports).toHaveBeenCalledWith('guild-1');
-    expect(getGuildDashboardStats).toHaveBeenCalledWith('guild-1');
-    expect(getGuildDashboardSettings).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardSummary).not.toHaveBeenCalled();
+    expect(getGuildDashboardPayouts).not.toHaveBeenCalled();
+    expect(getGuildDashboardSignups).not.toHaveBeenCalled();
+    expect(getGuildDashboardExports).not.toHaveBeenCalled();
+    expect(getGuildDashboardStats).not.toHaveBeenCalled();
+    expect(getGuildDashboardSettings).not.toHaveBeenCalled();
   });
 
   it('renders the guild-selection prompt', () => {
@@ -116,12 +115,5 @@ describe('DashboardPage', () => {
     renderPage();
     expect(screen.getByText(/not available for your Discord account/)).toBeInTheDocument();
     expect(getGuildDashboardSummary).not.toHaveBeenCalled();
-  });
-
-  it('reloads auth when a retained API section returns 401', async () => {
-    vi.mocked(getGuildDashboardPayouts).mockRejectedValue(new ApiError('UNAUTHENTICATED', 401));
-    renderPage();
-
-    await waitFor(() => expect(auth.reload).toHaveBeenCalled());
   });
 });

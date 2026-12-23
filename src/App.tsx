@@ -15,9 +15,14 @@ import { getSelectedGuildId } from './utils/selected-guild';
 const APP_BASENAME = deriveAppBasename(import.meta.env.BASE_URL);
 
 const HomeRedirect = () => {
+  const { guilds } = useAuth();
   const selectedGuildId = getSelectedGuildId();
+  const hasSelectedGuild = guilds.some((guild) => guild.id === selectedGuildId);
   return (
-    <Navigate to={selectedGuildId === '' ? '/guilds' : `/guilds/${selectedGuildId}`} replace />
+    <Navigate
+      to={hasSelectedGuild ? `/guilds/${encodeURIComponent(selectedGuildId)}` : '/guilds'}
+      replace
+    />
   );
 };
 

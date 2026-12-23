@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
 import {
+  getCommands,
   getCurrentUser,
   getGuildDashboardExports,
   getGuildDashboardPayouts,
@@ -20,6 +21,20 @@ const apiOrigin = import.meta.env.VITE_API_BASE_URL ?? '';
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+it('loads command categories with session credentials', async () => {
+  const categories = [{ name: 'General', commands: [] }];
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValue(new Response(JSON.stringify({ categories }), { status: 200 }));
+  vi.stubGlobal('fetch', fetchMock);
+
+  await expect(getCommands()).resolves.toEqual(categories);
+  expect(fetchMock).toHaveBeenCalledWith(`${apiOrigin}/api/commands`, {
+    credentials: 'include',
+    headers: { Accept: 'application/json' },
+  });
 });
 
 it('loads the current user with session credentials', async () => {

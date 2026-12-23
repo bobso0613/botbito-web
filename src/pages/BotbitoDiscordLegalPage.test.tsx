@@ -38,6 +38,12 @@ describe('BotbitoDiscordLegalPage', () => {
       ).toBeInTheDocument();
       expect(screen.getByText('Botbito Discord')).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: title, level: 1 })).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', {
+          name: title === 'Terms of Service' ? 'Service' : 'Information',
+          level: 2,
+        })
+      ).toBeInTheDocument();
       expect(screen.getByRole('region')).toHaveClass('w-full');
     }
   );

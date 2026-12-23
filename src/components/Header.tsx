@@ -45,6 +45,7 @@ const Header: FC<HeaderProps> = ({ logoText = ENV.APPLICATION_NAME, routes, righ
         <NavLink
           key={path}
           to={path}
+          onClick={() => setIsNavigationOpen(false)}
           className={({ isActive }) =>
             `${linkClass({
               isActive: isActive || (path === '/' && pathname.startsWith('/guilds')),
