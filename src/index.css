@@ -25,22 +25,11 @@ body {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  background:
-    linear-gradient(rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.75)),
-    url('/base-background-loading.jpg');
-  background-size: cover;
-  background-position: center;
-  background-repeat: repeat-y;
-  background-attachment: fixed;
-}
-
-#root.hd {
-  background:
-    linear-gradient(rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.75)),
-    url('/base-background.png');
-  background-size: cover;
-  background-position: center;
-  background-repeat: repeat-y;
+  background-color: #001632;
+  background-image:
+    linear-gradient(rgb(252 211 77 / 15%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(252 211 77 / 15%) 1px, transparent 1px);
+  background-size: 24px 24px;
   background-attachment: fixed;
 }
 
