@@ -144,6 +144,7 @@ it('should render with cursor-help class', () => {
   const { container } = render(React.createElement(Tooltip, defaultProps));
   const childDiv = container.querySelector('.cursor-help');
   expect(childDiv).toBeDefined();
+  expect(childDiv).toHaveClass('w-full', 'min-w-0');
 });
 
 it('should have inline-flex wrapper', () => {

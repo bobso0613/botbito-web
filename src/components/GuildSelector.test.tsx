@@ -39,9 +39,13 @@ describe('GuildSelector', () => {
     await user.click(trigger);
     expect(screen.getByRole('listbox', { name: 'Discord servers' })).toBeInTheDocument();
 
-    await user.hover(
-      screen.getByRole('option', { name: 'A Discord server with a very long name' })
-    );
+    const option = screen.getByRole('option', {
+      name: 'A Discord server with a very long name',
+    });
+    expect(option).toHaveClass('w-full', 'cursor-pointer');
+    expect(option.querySelector('span.truncate')).toBeInTheDocument();
+
+    await user.hover(option);
     expect(screen.getAllByText('A Discord server with a very long name')).toHaveLength(3);
   });
 });

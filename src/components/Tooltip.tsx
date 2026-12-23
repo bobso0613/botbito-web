@@ -118,7 +118,7 @@ const Tooltip = ({
           {children}
         </button>
       ) : (
-        <div className="cursor-help">{children}</div>
+        <div className="w-full min-w-0 cursor-help">{children}</div>
       )}
       {isVisible &&
         typeof document !== 'undefined' &&

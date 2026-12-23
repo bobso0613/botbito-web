@@ -92,7 +92,7 @@ export const GuildSelector = ({ guilds }: GuildSelectorProps) => {
                 type="button"
                 role="option"
                 aria-selected={selectedGuildId === guild.id}
-                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-300 hover:bg-slate-800"
+                className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-300 hover:bg-slate-800"
                 onClick={() => selectGuild(guild.id)}
               >
                 <GuildIcon guild={guild} />
