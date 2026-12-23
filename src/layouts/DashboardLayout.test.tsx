@@ -51,9 +51,9 @@ describe('DashboardLayout', () => {
     expect(screen.getByText(/Botbito data is sourced/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Select Discord guild' }));
-    await user.click(screen.getByRole('option', { name: 'Select a guild' }));
+    await user.click(screen.getByRole('option', { name: 'Choose a Discord server' }));
     expect(screen.getByRole('button', { name: 'Select Discord guild' })).toHaveTextContent(
-      'Select a guild'
+      'Choose a Discord server'
     );
   });
 

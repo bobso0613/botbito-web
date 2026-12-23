@@ -54,11 +54,13 @@ export const GuildSelector = ({ guilds }: GuildSelectorProps) => {
         type="button"
         aria-label="Select Discord guild"
         aria-expanded={open}
-        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-100 transition hover:bg-slate-800"
+        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-slate-300 transition hover:bg-slate-800"
         onClick={() => setOpen((isOpen) => !isOpen)}
       >
         {selectedGuild ? <GuildIcon guild={selectedGuild} /> : null}
-        <span className="max-w-64 truncate">{selectedGuild?.name ?? 'Select a guild'}</span>
+        <span className="max-w-64 truncate text-sm font-semibold">
+          {selectedGuild?.name ?? 'Choose a Discord server'}
+        </span>
         <DropdownChevron open={open} />
       </button>
       {open && (
@@ -74,7 +76,7 @@ export const GuildSelector = ({ guilds }: GuildSelectorProps) => {
             className="w-full rounded-md px-3 py-2 text-left text-sm text-slate-300 hover:bg-slate-800"
             onClick={() => selectGuild('')}
           >
-            Select a guild
+            Choose a Discord server
           </button>
           {guilds.map((guild) => (
             <button
