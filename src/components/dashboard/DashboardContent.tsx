@@ -10,15 +10,25 @@ import type {
 } from '../../types/api';
 
 export interface DashboardContentProps {
+  /** Selected authenticated guild. */
   guild: BotbitoGuild;
+  /** Current user's display name retained for the future dashboard header. */
   userDisplayName?: string;
+  /** Current user's Discord identifier retained for future mutations. */
   userId?: string;
+  /** Guild summary request state. */
   summary: DashboardSectionState<GuildDashboardSummary>;
+  /** Payout request state. */
   payouts: DashboardSectionState<GuildDashboardPayouts>;
+  /** Signup request state. */
   signups: DashboardSectionState<GuildDashboardSignups>;
+  /** Export request state. */
   exports: DashboardSectionState<GuildDashboardExports>;
+  /** Statistics request state. */
   stats: DashboardSectionState<GuildDashboardStats>;
+  /** Guild settings request state. */
   settings: DashboardSectionState<GuildDashboardSettings>;
+  /** Reload callback reserved for unauthorized mutations. */
   onUnauthorized: () => void;
 }
 

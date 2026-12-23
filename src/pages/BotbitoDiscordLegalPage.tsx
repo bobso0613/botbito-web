@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import PageLoading from '../components/PageLoading';
 
-type BotbitoDiscordLegalPageProps = {
+export type BotbitoDiscordLegalPageProps = {
   title: 'Terms of Service' | 'Privacy Policy';
 };
 
