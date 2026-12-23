@@ -1,5 +1,6 @@
 import type {
   BotbitoGuild,
+  BotCommandCategory,
   DiscordUser,
   GuildDashboardExports,
   GuildDashboardPayouts,
@@ -172,6 +173,15 @@ const request = async <T>(path: string): Promise<T> => {
     throw new ApiError(getReadableApiError(message), response.status);
   }
   return body as T;
+};
+
+/**
+ * Loads the public Botbito command catalog from the web API.
+ * @returns Command categories matching the deployed bot's `/help` guide.
+ */
+export const getCommands = async (): Promise<BotCommandCategory[]> => {
+  const response = await request<{ categories: BotCommandCategory[] }>('/api/commands');
+  return response.categories;
 };
 
 /**

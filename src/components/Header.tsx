@@ -1,5 +1,5 @@
-import React, { type FC } from 'react';
-import { NavLink } from 'react-router-dom';
+import React, { type FC, useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 
 import { ENV } from '@/constants/index.ts';
 import type { HeaderProps } from '@/types';
@@ -29,9 +29,12 @@ const getRouteLabel = (path: string, routeLabel: unknown): string => {
  * @param props - Navigation header configuration.
  * @param props.logoText - Brand text; defaults to the application name.
  * @param props.routes - React Router objects with optional `handle.label` values.
+ * @param props.rightContent - Optional authenticated or account-specific controls.
  * @returns The sticky navigation header.
  */
-const Header: FC<HeaderProps> = ({ logoText = ENV.APPLICATION_NAME, routes }) => {
+const Header: FC<HeaderProps> = ({ logoText = ENV.APPLICATION_NAME, routes, rightContent }) => {
+  const [isNavigationOpen, setIsNavigationOpen] = useState(false);
+  const { pathname } = useLocation();
   const navItems = routes
     .filter((route) => typeof route.path === 'string' && route.path !== '*')
     .map((route) => {
@@ -39,7 +42,17 @@ const Header: FC<HeaderProps> = ({ logoText = ENV.APPLICATION_NAME, routes }) =>
       const label = getRouteLabel(path, route.handle?.label);
 
       return (
-        <NavLink key={path} to={path} className={linkClass}>
+        <NavLink
+          key={path}
+          to={path}
+          onClick={() => setIsNavigationOpen(false)}
+          className={({ isActive }) =>
+            `${linkClass({
+              isActive: isActive || (path === '/' && pathname.startsWith('/guilds')),
+            })} px-2 py-1 sm:border-l sm:border-white/15 sm:px-6`
+          }
+          end
+        >
           {label}
         </NavLink>
       );
@@ -47,9 +60,41 @@ const Header: FC<HeaderProps> = ({ logoText = ENV.APPLICATION_NAME, routes }) =>
 
   return (
     <header className="sticky top-0 left-0 right-0 w-full z-50 bg-blue-900/40 border-l-sky-400 shadow-sm">
-      <div className="mx-auto flex items-center justify-between gap-4 px-12 py-3">
-        <div className="text-lg font-bold text-amber-300">{logoText}</div>
-        <nav className="flex flex-wrap items-center gap-4">{navItems}</nav>
+      <div className="flex w-full flex-wrap items-center justify-between gap-4 px-4 py-3 sm:flex-nowrap sm:px-12">
+        <div className="flex shrink-0 items-center gap-2 text-lg font-bold text-amber-300">
+          <img
+            src={`${import.meta.env.BASE_URL}botbitoicon.png`}
+            alt=""
+            loading="lazy"
+            className="h-8 w-8 rounded-full object-cover"
+          />
+          <span>{logoText}</span>
+        </div>
+        <nav className="hidden flex-wrap items-center sm:flex">{navItems}</nav>
+        {navItems.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={isNavigationOpen}
+            aria-controls="mobile-navigation"
+            className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-200 sm:hidden"
+            onClick={() => setIsNavigationOpen((isOpen) => !isOpen)}
+          >
+            Menu
+          </button>
+        )}
+        {isNavigationOpen && (
+          <nav
+            id="mobile-navigation"
+            className="order-2 flex w-full basis-full flex-col gap-1 rounded-lg border border-slate-700 bg-slate-950/70 p-2 sm:hidden"
+          >
+            {navItems}
+          </nav>
+        )}
+        {rightContent !== undefined && rightContent !== null && (
+          <div className="order-last flex w-full basis-full min-w-0 items-center gap-2 sm:ml-auto sm:w-auto sm:basis-auto sm:gap-0">
+            {rightContent}
+          </div>
+        )}
       </div>
     </header>
   );

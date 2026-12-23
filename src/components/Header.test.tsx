@@ -1,4 +1,5 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { expect, it } from 'vitest';
@@ -98,12 +99,94 @@ it('should have logo styling', () => {
   expect(logoDiv?.className).toContain('font-bold');
 });
 
+it('should lazy-load the Botbito icon beside the application name', () => {
+  const { getByRole } = render(
+    React.createElement(BrowserRouter, {}, React.createElement(Header, defaultProps))
+  );
+  const icon = getByRole('presentation');
+
+  expect(icon).toHaveAttribute('src', '/botbitoicon.png');
+  expect(icon).toHaveAttribute('loading', 'lazy');
+});
+
 it('should render navigation element', () => {
   const { container } = render(
     React.createElement(BrowserRouter, {}, React.createElement(Header, defaultProps))
   );
   const nav = container.querySelector('nav');
   expect(nav).toBeDefined();
+});
+
+it('should render authenticated content on the right', () => {
+  const { getByRole } = render(
+    React.createElement(
+      BrowserRouter,
+      {},
+      React.createElement(Header, {
+        routes: [],
+        rightContent: React.createElement('a', { href: '/logout' }, 'Log out'),
+      })
+    )
+  );
+
+  expect(getByRole('link', { name: 'Log out' })).toBeDefined();
+});
+
+it('collapses navigation behind a menu on mobile', async () => {
+  const user = userEvent.setup();
+  render(
+    React.createElement(
+      BrowserRouter,
+      {},
+      React.createElement(Header, {
+        routes: [{ path: '/privacy', handle: { label: 'Privacy Policy' } }],
+      })
+    )
+  );
+
+  const menuButton = screen.getByRole('button', { name: 'Menu' });
+  expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+
+  await user.click(menuButton);
+
+  expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+  expect(document.querySelector('#mobile-navigation')).toBeInTheDocument();
+});
+
+it('closes the mobile navigation after selecting a link', async () => {
+  const user = userEvent.setup();
+  render(
+    React.createElement(
+      BrowserRouter,
+      {},
+      React.createElement(Header, {
+        routes: [{ path: '/privacy', handle: { label: 'Privacy Policy' } }],
+      })
+    )
+  );
+
+  const menuButton = screen.getByRole('button', { name: 'Menu' });
+  await user.click(menuButton);
+  const privacyLinks = screen.getAllByRole('link', { name: 'Privacy Policy' });
+  await user.click(privacyLinks.at(-1)!);
+
+  expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+  expect(document.querySelector('#mobile-navigation')).not.toBeInTheDocument();
+});
+
+it('marks Dashboard active on guild dashboard routes', () => {
+  window.history.pushState({}, '', '/guilds/guild-1');
+  render(
+    React.createElement(
+      BrowserRouter,
+      {},
+      React.createElement(Header, {
+        routes: [{ path: '/', handle: { label: 'Dashboard' } }],
+      })
+    )
+  );
+
+  expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveClass('text-blue-300');
 });
 
 it.each(['flex', 'items-center', 'justify-between'])(
