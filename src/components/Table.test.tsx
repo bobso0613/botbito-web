@@ -331,8 +331,30 @@ it('renders virtualized rows and responds to resize observers', () => {
   );
 
   expect(container.querySelector('table')).not.toBeNull();
+  expect(container.firstElementChild).toHaveClass('overflow-x-hidden');
+  expect(container.querySelector('[role="list"]')).toHaveStyle({ overflowX: 'hidden' });
 
   window.ResizeObserver = originalResizeObserver;
+});
+
+it('disables virtualization on mobile viewports', () => {
+  const originalMatchMedia = window.matchMedia;
+  window.matchMedia = vi.fn().mockReturnValue({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  });
+
+  const { container } = render(
+    React.createElement(Table, {
+      ...defaultProps,
+      enableVirtualization: true,
+    })
+  );
+
+  expect(container.querySelector('[role="list"]')).toBeNull();
+  expect(container.querySelector('tbody')).not.toBeNull();
+  window.matchMedia = originalMatchMedia;
 });
 
 it('should render with custom className', () => {
@@ -1360,7 +1382,7 @@ it('should use reduced padding on cells when compact is enabled', () => {
 it('should use default padding on cells when compact is not set', () => {
   const { container } = render(React.createElement(Table, defaultProps));
 
-  expect(container.querySelector('td.px-4.py-3')).not.toBeNull();
+  expect(container.querySelector('td.px-4.py-1')).not.toBeNull();
   expect(container.querySelector('td.px-1.py-1')).toBeNull();
 });
 

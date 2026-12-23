@@ -26,6 +26,28 @@ const DEFAULT_VIRTUAL_OVERSCAN = 12;
 const MIN_VIRTUAL_TABLE_HEIGHT = 220;
 const VIEWPORT_BOTTOM_GAP = 24;
 const VIEWPORT_SAFETY_BUFFER = 12;
+const MOBILE_BREAKPOINT = 640;
+
+const getMatchMedia = () => (window as unknown as { matchMedia?: Window['matchMedia'] }).matchMedia;
+
+const useIsMobile = () => {
+  const [isMobile, setIsMobile] = useState(
+    () => getMatchMedia() !== undefined && window.innerWidth < MOBILE_BREAKPOINT
+  );
+
+  useEffect(() => {
+    const matchMedia = getMatchMedia();
+    if (matchMedia === undefined) return () => {};
+    const mediaQuery = matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
+
+    const update = () => setIsMobile(mediaQuery.matches);
+    update();
+    mediaQuery.addEventListener('change', update);
+    return () => mediaQuery.removeEventListener('change', update);
+  }, []);
+
+  return isMobile;
+};
 
 /**
  * Resolves the header `<table>`'s inline width style for virtualized vs. fixed-width modes.
@@ -68,6 +90,7 @@ type VirtualRowProps = {
   tableWidth: number;
   dynamicRowHeight: DynamicRowHeight;
   compact: boolean;
+  stackOnMobile: boolean;
 };
 
 type SortConfig = {
@@ -152,6 +175,10 @@ const useViewportHeight = ({
     };
 
     updateViewportHeight();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', updateViewportHeight);
+      return () => window.removeEventListener('resize', updateViewportHeight);
+    }
     const resizeObserver = new ResizeObserver(updateViewportHeight);
     if (wrapperRef.current !== null) resizeObserver.observe(wrapperRef.current);
     window.addEventListener('resize', updateViewportHeight);
@@ -182,6 +209,7 @@ const useListViewportWidth = (
         listRef.current?.element?.clientWidth ?? wrapperRef.current?.clientWidth ?? 0
       );
     syncWidth();
+    if (typeof ResizeObserver === 'undefined') return () => {};
     const resizeObserver = new ResizeObserver(syncWidth);
     if (wrapperRef.current !== null) resizeObserver.observe(wrapperRef.current);
     if (listRef.current?.element !== null && listRef.current?.element !== undefined) {
@@ -209,6 +237,7 @@ const useListViewportWidth = (
  * @param root0.tableWidth - Measured list viewport width in pixels.
  * @param root0.dynamicRowHeight - Registry receiving measured row heights.
  * @param root0.compact - Whether compact cell padding is active.
+ * @param root0.stackOnMobile - Whether cells stack vertically on mobile.
  * @param root0.ariaAttributes - Accessibility attributes supplied by `react-window`.
  * @returns A measured, fixed-width table row.
  */
@@ -224,11 +253,12 @@ const VirtualTableRow = ({
   tableWidth,
   dynamicRowHeight,
   compact,
+  stackOnMobile,
   ariaAttributes,
 }: RowComponentProps<VirtualRowProps>) => {
   const { row, originalIndex } = rows[index] ?? { row: [], originalIndex: index };
   const rowRef = useRef<HTMLDivElement>(null);
-  const cellPadding = compact ? 'px-1 py-1' : 'px-4 py-3';
+  const cellPadding = compact ? 'px-1 py-1' : 'px-4 py-1';
 
   useEffect(() => {
     const rowElement = rowRef.current;
@@ -246,6 +276,7 @@ const VirtualTableRow = ({
 
     syncHeight();
 
+    if (typeof ResizeObserver === 'undefined') return () => {};
     const resizeObserver = new ResizeObserver(() => {
       syncHeight();
     });
@@ -260,7 +291,7 @@ const VirtualTableRow = ({
   return (
     <div ref={rowRef} style={style} {...ariaAttributes}>
       <table
-        className="table-fixed border-collapse divide-y divide-slate-200/50"
+        className={`${stackOnMobile ? 'block sm:table' : ''} table-fixed border-collapse divide-y divide-slate-200/50`}
         style={tableWidth > 0 ? { width: `${tableWidth}px` } : { width: '100%' }}
       >
         <colgroup>
@@ -271,14 +302,14 @@ const VirtualTableRow = ({
             />
           ))}
         </colgroup>
-        <tbody>
+        <tbody className={stackOnMobile ? 'block sm:table-row-group' : undefined}>
           <tr
-            className={`text-slate-50 hover:bg-slate-50/20 ${rowBackgroundClassNames?.[originalIndex] ?? ''}`}
+            className={`${stackOnMobile ? 'block sm:table-row' : ''} text-slate-50 hover:bg-slate-50/20 ${rowBackgroundClassNames?.[originalIndex] ?? ''}`}
           >
             {row.map((cell, cellIndex) => (
               <td
                 key={columnKeys[cellIndex] ?? cellIndex}
-                className={`${rowClassNames[cellIndex] ?? ''} ${cellPadding}`}
+                className={`${stackOnMobile ? 'block sm:table-cell' : ''} ${rowClassNames[cellIndex] ?? ''} ${cellPadding}`}
               >
                 {cell}
               </td>
@@ -286,7 +317,7 @@ const VirtualTableRow = ({
             {Array.from({ length: maxCols - row.length }).map((_, padIndex) => (
               <td
                 key={columnKeys[row.length + padIndex] ?? `pad-${padIndex}`}
-                className={cellPadding}
+                className={`${stackOnMobile ? 'block sm:table-cell' : ''} ${cellPadding}`}
               />
             ))}
           </tr>
@@ -349,6 +380,7 @@ const TableHeader = ({
   sortableColumns,
   sortConfig,
   handleHeaderClick,
+  stackOnMobile,
 }: {
   headers: React.ReactNode[];
   maxCols: number;
@@ -357,11 +389,12 @@ const TableHeader = ({
   sortableColumns: number[];
   sortConfig: SortConfig | null;
   handleHeaderClick: (columnIndex: number) => void;
+  stackOnMobile: boolean;
 }) => {
   if (headers.length === 0) return null;
 
   return (
-    <thead>
+    <thead className={stackOnMobile ? 'hidden sm:table-header-group' : undefined}>
       <tr>
         {headers.map((header, index) => {
           const isSortable = sortableColumns.includes(index);
@@ -408,6 +441,7 @@ const TableBody = ({
   rowClassNames,
   rowBackgroundClassNames,
   cellPadding,
+  stackOnMobile,
 }: {
   sortedRows: IndexedRow[];
   maxCols: number;
@@ -415,6 +449,7 @@ const TableBody = ({
   rowClassNames: string[];
   rowBackgroundClassNames?: string[];
   cellPadding: string;
+  stackOnMobile: boolean;
 }) => (
   <tbody className="divide-y divide-slate-50/50">
     {sortedRows.length === 0 ? (
@@ -427,18 +462,21 @@ const TableBody = ({
       sortedRows.map(({ row, originalIndex }) => (
         <tr
           key={originalIndex}
-          className={`text-slate-50 hover:bg-slate-50/20 ${rowBackgroundClassNames?.[originalIndex] ?? ''}`}
+          className={`${stackOnMobile ? 'block sm:table-row' : ''} text-slate-50 hover:bg-slate-50/20 ${rowBackgroundClassNames?.[originalIndex] ?? ''}`}
         >
           {row.map((cell, cellIndex) => (
             <td
               key={columnKeys[cellIndex] ?? cellIndex}
-              className={`${rowClassNames[cellIndex] ?? ''} ${cellPadding}`}
+              className={`${stackOnMobile ? 'block sm:table-cell' : ''} ${rowClassNames[cellIndex] ?? ''} ${cellPadding}`}
             >
               {cell}
             </td>
           ))}
           {Array.from({ length: maxCols - row.length }).map((_, index) => (
-            <td key={columnKeys[row.length + index] ?? `pad-${index}`} className={cellPadding} />
+            <td
+              key={columnKeys[row.length + index] ?? `pad-${index}`}
+              className={`${stackOnMobile ? 'block sm:table-cell' : ''} ${cellPadding}`}
+            />
           ))}
         </tr>
       ))
@@ -459,6 +497,7 @@ const VirtualTableList = ({
   compact,
   virtualOverscan,
   virtualizedHeight,
+  stackOnMobile,
 }: {
   listRef: ListRef;
   sortedRows: IndexedRow[];
@@ -472,6 +511,7 @@ const VirtualTableList = ({
   compact: boolean;
   virtualOverscan: number;
   virtualizedHeight: number;
+  stackOnMobile: boolean;
 }) => (
   <List
     listRef={listRef}
@@ -488,9 +528,10 @@ const VirtualTableList = ({
       tableWidth: listViewportWidth,
       dynamicRowHeight,
       compact,
+      stackOnMobile,
     }}
     overscanCount={virtualOverscan}
-    style={{ height: virtualizedHeight, width: '100%' }}
+    style={{ height: virtualizedHeight, width: '100%', overflowX: 'hidden' }}
     className="divide-y divide-slate-50/50"
   />
 );
@@ -652,6 +693,7 @@ const useTableSizing = ({
  * @param props.virtualOverscan - Extra rows rendered around the visible window.
  * @param props.virtualColumnWeights - Relative virtualized column widths.
  * @param props.compact - Whether to use reduced cell padding.
+ * @param props.stackOnMobile - Whether cells stack vertically on mobile.
  * @param props.rowBackgroundClassNames - Row classes aligned to original row indices.
  * @returns The sortable table, including an optional virtualized body.
  */
@@ -672,9 +714,11 @@ const useTableModel = ({
   virtualOverscan = DEFAULT_VIRTUAL_OVERSCAN,
   virtualColumnWeights,
   compact = false,
+  stackOnMobile = false,
   rowBackgroundClassNames,
 }: TableProps) => {
-  const cellPadding = compact ? 'px-1 py-1' : 'px-4 py-3';
+  const isMobile = useIsMobile();
+  const cellPadding = compact ? 'px-1 py-1' : 'px-4 py-1';
   const { sortConfig, sortedRows, handleHeaderClick } = useSortState(
     rows,
     sortableColumns,
@@ -693,7 +737,7 @@ const useTableModel = ({
     sortConfig
   );
 
-  const shouldVirtualize = enableVirtualization && sortedRows.length > 0;
+  const shouldVirtualize = enableVirtualization && !isMobile && sortedRows.length > 0;
   const { listViewportWidth, virtualizedHeight, computedColumnWidths } = useTableSizing({
     shouldVirtualize,
     fitViewport,
@@ -713,6 +757,7 @@ const useTableModel = ({
     className,
     sortableColumns,
     compact,
+    stackOnMobile,
     rowBackgroundClassNames,
     virtualOverscan,
     cellPadding,
@@ -741,7 +786,7 @@ const TableView = (props: TableProps) => {
   return (
     <div
       ref={model.wrapperRef}
-      className={`overflow-x-auto overflow-y-hidden rounded-lg border border-slate-200/50 shadow-sm ${model.className} my-5`}
+      className={`${model.shouldVirtualize ? 'overflow-x-hidden' : 'overflow-x-auto'} overflow-y-hidden rounded-lg border border-slate-200/50 shadow-sm ${model.className} my-5`}
     >
       <table
         ref={model.headerTableRef}
@@ -764,6 +809,7 @@ const TableView = (props: TableProps) => {
           sortableColumns={model.sortableColumns}
           sortConfig={model.sortConfig}
           handleHeaderClick={model.handleHeaderClick}
+          stackOnMobile={model.stackOnMobile}
         />
         {!model.shouldVirtualize && (
           <TableBody
@@ -773,6 +819,7 @@ const TableView = (props: TableProps) => {
             rowClassNames={model.rowClassNames}
             rowBackgroundClassNames={model.rowBackgroundClassNames}
             cellPadding={model.cellPadding}
+            stackOnMobile={model.stackOnMobile}
           />
         )}
       </table>
@@ -791,6 +838,7 @@ const TableView = (props: TableProps) => {
           compact={model.compact}
           virtualOverscan={model.virtualOverscan}
           virtualizedHeight={model.virtualizedHeight}
+          stackOnMobile={model.stackOnMobile}
         />
       )}
     </div>

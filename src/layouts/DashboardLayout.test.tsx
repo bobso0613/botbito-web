@@ -41,12 +41,65 @@ describe('DashboardLayout', () => {
     );
 
     expect(screen.getByText('Alice')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Select Discord guild' }));
     expect(screen.getByRole('option', { name: 'Guild One' })).toBeInTheDocument();
-    expect(screen.getByText('Overview')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Select Discord guild' }));
+    expect(screen.queryByText('Overview')).not.toBeInTheDocument();
+    expect(screen.queryByText('Payouts')).not.toBeInTheDocument();
+    expect(screen.queryByText('Signups')).not.toBeInTheDocument();
     expect(screen.getByText('Outlet content')).toBeInTheDocument();
     expect(screen.getByText(/Botbito data is sourced/)).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText('Select Discord guild'), '');
-    expect(screen.getByLabelText('Select Discord guild')).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: 'Select Discord guild' }));
+    await user.click(screen.getByRole('option', { name: 'Select a guild' }));
+    expect(screen.getByRole('button', { name: 'Select Discord guild' })).toHaveTextContent(
+      'Select a guild'
+    );
+  });
+
+  it('preserves the selected guild while visiting a legal page', async () => {
+    const user = userEvent.setup();
+    window.sessionStorage.clear();
+    render(
+      <MemoryRouter initialEntries={['/guilds/guild-1']}>
+        <Routes>
+          <Route element={<DashboardLayout />}>
+            <Route path="/guilds/:guildId" element={<div>Guild dashboard</div>} />
+            <Route path="/botbito-discord/terms-of-service" element={<div>Terms document</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('button', { name: 'Select Discord guild' })).toHaveTextContent(
+      'Guild One'
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open account menu' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Terms of Service' }));
+
+    expect(screen.getByText('Terms document')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Select Discord guild' })).toHaveTextContent(
+      'Guild One'
+    );
+  });
+
+  it('shows legal and logout links from the user menu', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/guilds/guild-1']}>
+        <Routes>
+          <Route element={<DashboardLayout />}>
+            <Route path="/guilds/:guildId" element={<div>Guild dashboard</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Open account menu' }));
+
+    expect(screen.getByRole('menuitem', { name: 'Terms of Service' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Privacy Policy' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument();
   });
 });

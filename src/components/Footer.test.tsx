@@ -25,33 +25,47 @@ it('should display disclaimer text', () => {
   expect(getByText(/configured payout sheet/i)).toBeDefined();
 });
 
-it('should display frontend author link', () => {
+it('should display creator link', () => {
   const { getByText } = render(React.createElement(Footer));
   const link = getByText('bobito');
   expect(link).toBeDefined();
   expect(link.tagName).toBe('A');
 });
 
-it('should have correct href for frontend author', () => {
+it('should have correct href for creator', () => {
   const { getByText } = render(React.createElement(Footer));
   const link = getByText('bobito');
   expect(link.getAttribute('href')).toContain('discord.com');
 });
 
-it('should have target blank on links', () => {
+it('should have target blank on external links', () => {
   const { container } = render(React.createElement(Footer));
-  const links = container.querySelectorAll('a');
+  const links = container.querySelectorAll('a[target]');
   links.forEach((link) => {
     expect(link.getAttribute('target')).toBe('_blank');
   });
+  expect(links).toHaveLength(1);
 });
 
-it('should have noreferrer policy on links', () => {
+it('should have noreferrer policy on external links', () => {
   const { container } = render(React.createElement(Footer));
-  const links = container.querySelectorAll('a');
+  const links = container.querySelectorAll('a[target]');
   links.forEach((link) => {
     expect(link.getAttribute('rel')).toContain('noreferrer');
   });
+});
+
+it('should link to both public legal documents', () => {
+  const { getByRole } = render(React.createElement(Footer));
+
+  expect(getByRole('link', { name: 'Terms of Service' })).toHaveAttribute(
+    'href',
+    '/botbito-discord/terms-of-service'
+  );
+  expect(getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute(
+    'href',
+    '/botbito-discord/privacy-policy'
+  );
 });
 
 it('should have footer border styling', () => {
@@ -76,7 +90,7 @@ it('should have padding', () => {
 it('should contain proper text labels', () => {
   const { container } = render(React.createElement(Footer));
   const text = container.textContent;
-  expect(text?.includes('Frontend by:')).toBe(true);
+  expect(text?.includes('Made by:')).toBe(true);
   expect(text?.includes('Botbito data')).toBe(true);
 });
 
