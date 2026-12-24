@@ -32,7 +32,7 @@ export const UserMenu = ({ user }: UserMenuProps) => {
         type="button"
         aria-label="Open account menu"
         aria-expanded={open}
-        className="flex w-full items-center justify-center gap-2 rounded-lg px-1 py-1 text-slate-300 transition hover:bg-slate-800 sm:w-auto"
+        className="header-color-glow flex w-full items-center justify-center gap-2 rounded-lg px-1 py-1 text-slate-300 sm:w-auto"
         onClick={() => setOpen((isOpen) => !isOpen)}
       >
         {user !== null && user.avatarUrl !== null && user.avatarUrl !== '' && (
@@ -50,7 +50,7 @@ export const UserMenu = ({ user }: UserMenuProps) => {
           <Link
             role="menuitem"
             to="/botbito-discord/terms-of-service"
-            className="block rounded-md px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 hover:text-white"
+            className="header-color-glow block rounded-md px-3 py-2 text-sm text-slate-300"
             onClick={closeMenu}
           >
             Terms of Service
@@ -58,7 +58,7 @@ export const UserMenu = ({ user }: UserMenuProps) => {
           <Link
             role="menuitem"
             to="/botbito-discord/privacy-policy"
-            className="block rounded-md px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 hover:text-white"
+            className="header-color-glow block rounded-md px-3 py-2 text-sm text-slate-300"
             onClick={closeMenu}
           >
             Privacy Policy
@@ -67,7 +67,7 @@ export const UserMenu = ({ user }: UserMenuProps) => {
           <a
             role="menuitem"
             href={logoutUrl}
-            className="block rounded-md px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 hover:text-white"
+            className="header-color-glow block rounded-md px-3 py-2 text-sm text-slate-300"
             onClick={() => {
               setSelectedGuildId('');
               closeMenu();

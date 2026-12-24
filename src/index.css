@@ -19,6 +19,8 @@ body {
 }
 
 #root {
+  position: relative;
+  isolation: isolate;
   width: 100%;
   max-width: 100%;
   min-height: 100vh;
@@ -26,11 +28,6 @@ body {
   display: flex;
   flex-direction: column;
   background-color: #001632;
-  background-image:
-    linear-gradient(rgb(252 211 77 / 15%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(252 211 77 / 15%) 1px, transparent 1px);
-  background-size: 24px 24px;
-  background-attachment: fixed;
 }
 
 button,
@@ -42,4 +39,13 @@ input {
 button,
 a {
   -webkit-tap-highlight-color: transparent;
+}
+
+.header-color-glow {
+  transition: filter 160ms ease;
+}
+
+.header-color-glow:hover,
+.header-color-glow:focus-visible {
+  filter: drop-shadow(0 0 0.25rem currentColor) drop-shadow(0 0 0.65rem currentColor);
 }
