@@ -5,7 +5,7 @@ import { ENV } from '@/constants/index.ts';
 import type { HeaderProps } from '@/types';
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `transition-colors ${isActive ? 'text-blue-300 font-semibold' : 'text-gray-400 hover:text-gray-100'}`;
+  `header-color-glow ${isActive ? 'text-blue-300 font-semibold' : 'text-gray-400'}`;
 
 const getRouteLabel = (path: string, routeLabel: unknown): string => {
   const hasRouteLabel = Boolean(routeLabel);
@@ -61,7 +61,7 @@ const Header: FC<HeaderProps> = ({ logoText = ENV.APPLICATION_NAME, routes, righ
   return (
     <header className="sticky top-0 left-0 right-0 w-full z-50 bg-blue-900/40 border-l-sky-400 shadow-sm">
       <div className="flex w-full flex-wrap items-center justify-between gap-4 px-4 py-3 sm:flex-nowrap sm:px-12">
-        <div className="flex shrink-0 items-center gap-2 text-lg font-bold text-amber-300">
+        <div className="header-color-glow flex shrink-0 items-center gap-2 text-lg font-bold text-amber-300">
           <img
             src={`${import.meta.env.BASE_URL}botbitoicon.png`}
             alt=""
@@ -76,7 +76,7 @@ const Header: FC<HeaderProps> = ({ logoText = ENV.APPLICATION_NAME, routes, righ
             type="button"
             aria-expanded={isNavigationOpen}
             aria-controls="mobile-navigation"
-            className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-200 sm:hidden"
+            className="header-color-glow rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-200 sm:hidden"
             onClick={() => setIsNavigationOpen((isOpen) => !isOpen)}
           >
             Menu

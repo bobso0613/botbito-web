@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 
 import PageLoading from './components/PageLoading';
@@ -13,6 +14,7 @@ import { deriveAppBasename } from './utils/app-basename';
 import { getSelectedGuildId } from './utils/selected-guild';
 
 const APP_BASENAME = deriveAppBasename(import.meta.env.BASE_URL);
+const StarfieldWarpBackground = lazy(() => import('./components/StarfieldWarpBackground'));
 
 const HomeRedirect = () => {
   const { guilds } = useAuth();
@@ -83,11 +85,18 @@ const ProtectedApp = () => (
  * @returns The top-level Botbito web application.
  */
 const App = () => (
-  <BrowserRouter basename={APP_BASENAME}>
-    <AuthProvider>
-      <ProtectedApp />
-    </AuthProvider>
-  </BrowserRouter>
+  <>
+    <Suspense fallback={null}>
+      <StarfieldWarpBackground />
+    </Suspense>
+    <div className="relative z-10 min-h-screen">
+      <BrowserRouter basename={APP_BASENAME}>
+        <AuthProvider>
+          <ProtectedApp />
+        </AuthProvider>
+      </BrowserRouter>
+    </div>
+  </>
 );
 
 export default App;

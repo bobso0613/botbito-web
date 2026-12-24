@@ -57,7 +57,7 @@ export const GuildSelector = ({ guilds }: GuildSelectorProps) => {
         type="button"
         aria-label="Select Discord server"
         aria-expanded={open}
-        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-slate-300 transition hover:bg-slate-800"
+        className="header-color-glow flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-slate-300"
         onClick={() => setOpen((isOpen) => !isOpen)}
       >
         {selectedGuild ? <GuildIcon guild={selectedGuild} /> : null}
@@ -76,7 +76,7 @@ export const GuildSelector = ({ guilds }: GuildSelectorProps) => {
             type="button"
             role="option"
             aria-selected={selectedGuildId === ''}
-            className="w-full rounded-md px-3 py-2 text-left text-sm text-slate-300 hover:bg-slate-800"
+            className="header-color-glow w-full rounded-md px-3 py-2 text-left text-sm text-slate-300"
             onClick={() => selectGuild('')}
           >
             Choose a Discord server
@@ -92,7 +92,7 @@ export const GuildSelector = ({ guilds }: GuildSelectorProps) => {
                 type="button"
                 role="option"
                 aria-selected={selectedGuildId === guild.id}
-                className="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-300 hover:bg-slate-800"
+                className="header-color-glow flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-300"
                 onClick={() => selectGuild(guild.id)}
               >
                 <GuildIcon guild={guild} />
