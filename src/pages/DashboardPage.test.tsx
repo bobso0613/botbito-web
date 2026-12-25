@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,12 +6,13 @@ import type { GuildDashboard } from '@/types/api';
 
 import type * as ApiModule from '../services/api';
 import {
-  getGuildDashboardExports,
+  getGuildDashboardAvailableRuns,
+  getGuildDashboardCooldowns,
   getGuildDashboardPayouts,
-  getGuildDashboardSettings,
-  getGuildDashboardSignups,
+  getGuildDashboardPendingShares,
   getGuildDashboardStats,
-  getGuildDashboardSummary,
+  getGuildDashboardTips,
+  getGuildDashboardUpcomingRuns,
 } from '../services/api';
 import { DashboardPage } from './DashboardPage';
 
@@ -31,12 +32,13 @@ vi.mock('../services/api', async (importOriginal) => {
   const original = await importOriginal<typeof ApiModule>();
   return {
     ...original,
-    getGuildDashboardSummary: vi.fn(),
     getGuildDashboardPayouts: vi.fn(),
-    getGuildDashboardSignups: vi.fn(),
-    getGuildDashboardExports: vi.fn(),
+    getGuildDashboardUpcomingRuns: vi.fn(),
+    getGuildDashboardPendingShares: vi.fn(),
+    getGuildDashboardAvailableRuns: vi.fn(),
     getGuildDashboardStats: vi.fn(),
-    getGuildDashboardSettings: vi.fn(),
+    getGuildDashboardCooldowns: vi.fn(),
+    getGuildDashboardTips: vi.fn(),
   };
 });
 
@@ -68,6 +70,36 @@ const guild: GuildDashboard = {
   },
 };
 
+const detailedPendingShares = {
+  pendingShares: [
+    {
+      id: 'run',
+      runTitle: 'Friday ET',
+      amount: 10,
+      channelId: 'channel-1',
+      threadId: 'thread-1',
+      timestamp: 1_800_000_000_000,
+      vendor: 'Bob',
+      instanceEmojis: ['🪜', '🔥'],
+    },
+  ],
+};
+
+const detailedUpcomingRuns = {
+  upcomingRuns: [
+    {
+      id: 'run',
+      channelId: 'channel-1',
+      title: 'Friday ET',
+      organizerName: 'Alice',
+      timestamp: 1_800_000_000_000,
+      role: 'High Priest',
+      characterName: 'Cleric Name',
+      isTbc: true,
+    },
+  ],
+};
+
 const renderPage = (path = '/guilds/guild-1') =>
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -81,39 +113,225 @@ const renderPage = (path = '/guilds/guild-1') =>
 beforeEach(() => {
   vi.clearAllMocks();
   auth.guilds = [guild.guild];
-  vi.mocked(getGuildDashboardSummary).mockResolvedValue({ guild: guild.guild });
   vi.mocked(getGuildDashboardPayouts).mockResolvedValue({ payout: guild.payout });
-  vi.mocked(getGuildDashboardSignups).mockResolvedValue({ signups: guild.signups });
-  vi.mocked(getGuildDashboardExports).mockResolvedValue({ exports: guild.exports });
+  vi.mocked(getGuildDashboardUpcomingRuns).mockResolvedValue({ upcomingRuns: [] });
+  vi.mocked(getGuildDashboardPendingShares).mockResolvedValue({ pendingShares: [] });
+  vi.mocked(getGuildDashboardAvailableRuns).mockResolvedValue({ availableRuns: [] });
   vi.mocked(getGuildDashboardStats).mockResolvedValue({ stats: guild.stats });
-  vi.mocked(getGuildDashboardSettings).mockResolvedValue({ settings: guild.settings });
+  vi.mocked(getGuildDashboardCooldowns).mockResolvedValue({
+    cooldowns: { rangeStart: null, rangeEnd: null, instances: [] },
+  });
+  vi.mocked(getGuildDashboardTips).mockResolvedValue({ tips: [] });
 });
 
 describe('DashboardPage', () => {
-  it('renders the coming-soon placeholder without requesting unused dashboard data', () => {
+  it('renders the personal dashboard and starts each section independently', async () => {
     renderPage();
 
-    expect(screen.getByText('Test Guild')).toBeInTheDocument();
-    expect(screen.getByText('Coming soon')).toBeInTheDocument();
-    expect(screen.queryByText('Payout summary')).not.toBeInTheDocument();
-    expect(getGuildDashboardSummary).not.toHaveBeenCalled();
+    expect(screen.getByText('Hi, Alice! 🙂')).toBeInTheDocument();
+    expect(screen.getByText('📅 Your upcoming runs')).toBeInTheDocument();
+    expect(await screen.findByText('No pending shares right now.')).toBeInTheDocument();
+    expect(getGuildDashboardPayouts).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardUpcomingRuns).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardPendingShares).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardAvailableRuns).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardStats).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardCooldowns).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardTips).toHaveBeenCalledWith('guild-1');
+  });
+});
+
+describe('DashboardPage feature availability', () => {
+  it('does not request or render payout features for signup-only guilds', async () => {
+    auth.guilds = [{ ...guild.guild, isPayoutEnabled: false }];
+    renderPage();
+
+    expect(await screen.findByText('You have no upcoming runs.')).toBeInTheDocument();
+    expect(getGuildDashboardUpcomingRuns).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardAvailableRuns).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardCooldowns).toHaveBeenCalledWith('guild-1');
     expect(getGuildDashboardPayouts).not.toHaveBeenCalled();
-    expect(getGuildDashboardSignups).not.toHaveBeenCalled();
-    expect(getGuildDashboardExports).not.toHaveBeenCalled();
+    expect(getGuildDashboardPendingShares).not.toHaveBeenCalled();
     expect(getGuildDashboardStats).not.toHaveBeenCalled();
-    expect(getGuildDashboardSettings).not.toHaveBeenCalled();
+    expect(getGuildDashboardTips).not.toHaveBeenCalled();
+    expect(screen.queryByText('💸Payout')).not.toBeInTheDocument();
   });
 
+  it('does not request or render signup features for payout-only guilds', async () => {
+    auth.guilds = [{ ...guild.guild, isSignupEnabled: false }];
+    renderPage();
+
+    expect(await screen.findByText('No pending shares right now.')).toBeInTheDocument();
+    expect(getGuildDashboardPayouts).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardPendingShares).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardStats).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardTips).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardUpcomingRuns).not.toHaveBeenCalled();
+    expect(getGuildDashboardAvailableRuns).not.toHaveBeenCalled();
+    expect(getGuildDashboardCooldowns).not.toHaveBeenCalled();
+    expect(screen.queryByText('📅 Your upcoming runs')).not.toBeInTheDocument();
+  });
+});
+
+describe('DashboardPage', () => {
   it('renders the guild-selection prompt', () => {
     renderPage('/guilds');
     expect(screen.getByText('Choose a Discord server')).toBeInTheDocument();
     expect(screen.getByText(/1 applicable server/)).toBeInTheDocument();
   });
 
+  it('switches from the personal dashboard to the guild placeholder', () => {
+    renderPage();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Guild' }));
+
+    expect(screen.getByText('Coming soon.')).toBeInTheDocument();
+    expect(screen.queryByText('📅 Your upcoming runs')).not.toBeInTheDocument();
+  });
+
+  it('reloads only the refreshed section and displays its skeleton', async () => {
+    renderPage();
+    await screen.findByText('No pending shares right now.');
+    const deferredPayout = new Promise<never>(() => undefined);
+    vi.mocked(getGuildDashboardPayouts).mockReturnValueOnce(deferredPayout);
+    const refresh = screen.getByRole('button', { name: 'Refresh payout' });
+
+    fireEvent.click(refresh);
+
+    expect(getGuildDashboardPayouts).toHaveBeenCalledTimes(2);
+    expect(refresh.closest('section')?.querySelector('output')).not.toBeNull();
+    expect(getGuildDashboardStats).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders the tips card as a compact history table', async () => {
+    vi.mocked(getGuildDashboardTips).mockResolvedValue({
+      tips: [
+        {
+          id: 'tip-1',
+          from: { id: 'user-1', displayName: 'Alice', discordTag: 'alice' },
+          to: { id: 'user-2', displayName: 'Bob', discordTag: 'bob' },
+          amount: 10,
+          timestamp: Date.now(),
+        },
+      ],
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('@Alice')).toBeInTheDocument();
+    expect(await screen.findByText('@Bob')).toBeInTheDocument();
+    expect(screen.getByText('10 z')).toBeInTheDocument();
+  });
+
+  it('paginates tip history using fifteen records per page', async () => {
+    vi.mocked(getGuildDashboardTips).mockResolvedValue({
+      tips: Array.from({ length: 16 }, (_, index) => ({
+        id: `tip-${index}`,
+        from: {
+          id: 'user-1',
+          displayName: `Alice ${index + 1}`,
+          discordTag: `alice-${index + 1}`,
+        },
+        to: { id: 'user-2', displayName: 'Bob', discordTag: 'bob' },
+        amount: index + 1,
+        timestamp: Date.now() - index * 1_000,
+      })),
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('Page 1 of 2')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+    expect(screen.getByText('@Alice 16')).toBeInTheDocument();
+  });
+});
+
+describe('DashboardPage content', () => {
+  it('shows runs without an attempt limit and truncates displayed zeny', async () => {
+    vi.mocked(getGuildDashboardCooldowns).mockResolvedValue({
+      cooldowns: {
+        rangeStart: null,
+        rangeEnd: null,
+        instances: [
+          {
+            name: 'Endless Tower',
+            emoji: '🏰',
+            attempts: 3,
+            maximumAttempts: 0,
+            availableAt: null,
+          },
+        ],
+      },
+    });
+    vi.mocked(getGuildDashboardStats).mockResolvedValue({
+      stats: {
+        personal: [{ name: 'Test run', amount: 123.9, joinedRuns: 1, totalRuns: 1 }],
+        guild: [],
+      },
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('3 runs')).toBeInTheDocument();
+    expect(await screen.findByText('123 z')).toBeInTheDocument();
+  });
+
+  it('pluralizes unlimited run and limited attempt labels', async () => {
+    vi.mocked(getGuildDashboardCooldowns).mockResolvedValue({
+      cooldowns: {
+        rangeStart: null,
+        rangeEnd: null,
+        instances: [
+          {
+            name: 'Single run type',
+            attempts: 1,
+            maximumAttempts: 0,
+            availableAt: null,
+          },
+          {
+            name: 'Single attempt type',
+            attempts: 0,
+            maximumAttempts: 1,
+            availableAt: null,
+          },
+          {
+            name: 'Multiple attempt type',
+            attempts: 0,
+            maximumAttempts: 2,
+            availableAt: null,
+          },
+        ],
+      },
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('1 run')).toBeInTheDocument();
+    expect(await screen.findByText('0 of 1 attempt')).toBeInTheDocument();
+    expect(await screen.findByText('0 of 2 attempts')).toBeInTheDocument();
+  });
+});
+
+describe('DashboardPage route and metadata content', () => {
+  it('renders pending share vendor and instance details plus upcoming role status', async () => {
+    vi.mocked(getGuildDashboardPendingShares).mockResolvedValue(detailedPendingShares);
+    vi.mocked(getGuildDashboardUpcomingRuns).mockResolvedValue(detailedUpcomingRuns);
+
+    renderPage();
+
+    expect(await screen.findByRole('link', { name: 'Friday ET [🪜, 🔥]' })).toHaveAttribute(
+      'href',
+      'https://discord.com/channels/guild-1/thread-1'
+    );
+    expect(await screen.findByText('Vendor: Bob')).toBeInTheDocument();
+    expect(await screen.findByText('Playing as: High Priest (Cleric Name) ❓')).toBeInTheDocument();
+  });
+
   it('rejects an unavailable route guild without requesting sections', () => {
     auth.guilds = [];
     renderPage();
     expect(screen.getByText(/not available for your Discord account/)).toBeInTheDocument();
-    expect(getGuildDashboardSummary).not.toHaveBeenCalled();
+    expect(getGuildDashboardPayouts).not.toHaveBeenCalled();
   });
 });

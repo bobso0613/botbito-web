@@ -118,18 +118,104 @@ export interface StatEntry {
   totalRuns: number;
 }
 
+/** Date representation accepted by dashboard section responses. */
+export type DashboardDate = number | string | null;
+
+/** Schedule shown in either the personal or guild dashboard run lists. */
+export interface DashboardRun {
+  id: string;
+  channelId: string;
+  channelName?: string | null;
+  title: string;
+  organizerName: string | null;
+  /** Unix milliseconds or an ISO-8601 timestamp supplied by the web API. */
+  timestamp: DashboardDate;
+  instanceType?: string | null;
+  emoji?: string;
+  signupCount?: number;
+  slotCount?: number;
+  reserveCount?: number;
+  notes?: string | null;
+  role?: string | null;
+  characterName?: string | null;
+  isTbc?: boolean;
+}
+
+/** One run that is pending payout for the authenticated guild member. */
+export interface PendingShare {
+  id: string;
+  runTitle: string;
+  amount: number;
+  channelId?: string | null;
+  threadId?: string | null;
+  timestamp?: DashboardDate;
+  vendor?: string;
+  instanceEmojis?: string[];
+}
+
+/** One instance's cooldown state for the authenticated guild member. */
+export interface DashboardCooldown {
+  name: string;
+  emoji?: string;
+  attempts: number;
+  maximumAttempts: number;
+  availableAt: DashboardDate;
+}
+
+/** Confirmed tip involving the authenticated guild member. */
+export interface DashboardTip {
+  id: string;
+  from: {
+    id: string;
+    displayName: string;
+    discordTag: string;
+  };
+  to: {
+    id: string;
+    displayName: string;
+    discordTag: string;
+  };
+  amount: number;
+  timestamp: DashboardDate;
+}
+
 export type GuildDashboardSummary = Pick<GuildDashboard, 'guild'>;
 export type GuildDashboardPayouts = Pick<GuildDashboard, 'payout'>;
 export type GuildDashboardSignups = Pick<GuildDashboard, 'signups'>;
 export type GuildDashboardExports = Pick<GuildDashboard, 'exports'>;
 export type GuildDashboardStats = Pick<GuildDashboard, 'stats'>;
 export type GuildDashboardSettings = Pick<GuildDashboard, 'settings'>;
+export type GuildDashboardUpcomingRuns = {
+  upcomingRuns: DashboardRun[];
+};
+export type GuildDashboardPendingShares = {
+  pendingShares: PendingShare[];
+};
+export type GuildDashboardAvailableRuns = {
+  availableRuns: DashboardRun[];
+};
+export type GuildDashboardCooldowns = {
+  cooldowns: {
+    rangeStart: DashboardDate;
+    rangeEnd: DashboardDate;
+    instances: DashboardCooldown[];
+    disclaimer?: string | null;
+  };
+};
+export type GuildDashboardTips = {
+  tips: DashboardTip[];
+};
 
 /** Complete data snapshot consumed by the guild dashboard. */
 export interface GuildDashboard {
   guild: BotbitoGuild;
   payout: {
     currency: 'z';
+    claimableEmojiUrl?: string | null;
+    claimContact?: {
+      id: string;
+      tag: string;
+    } | null;
     /** Current user's payout row, or `null` if no row is applicable. */
     personal: PayoutMember | null;
     members: PayoutMember[];

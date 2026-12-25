@@ -1,0 +1,100 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { Cooldowns, PersonalStats, TipHistory } from './MemberSections';
+
+describe('MemberSections', () => {
+  it('sorts personal stats alphabetically', () => {
+    render(
+      <PersonalStats
+        data={{
+          stats: {
+            personal: [
+              { name: 'Zulu', amount: 2, joinedRuns: 1, totalRuns: 1 },
+              { name: 'Alpha', amount: 1, joinedRuns: 1, totalRuns: 1 },
+            ],
+            guild: [],
+          },
+        }}
+      />
+    );
+
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      expect.stringContaining('Alpha'),
+      expect.stringContaining('Zulu'),
+    ]);
+  });
+
+  it('pluralizes cooldown attempt counts', () => {
+    render(
+      <Cooldowns
+        data={{
+          cooldowns: {
+            rangeStart: null,
+            rangeEnd: null,
+            instances: [
+              {
+                name: 'One',
+                attempts: 0,
+                maximumAttempts: 1,
+                availableAt: null,
+              },
+              {
+                name: 'Unlimited',
+                attempts: 1,
+                maximumAttempts: 0,
+                availableAt: null,
+              },
+            ],
+          },
+        }}
+      />
+    );
+
+    expect(screen.getByText('0 of 1 attempt')).toBeInTheDocument();
+    expect(screen.getByText('1 run')).toBeInTheDocument();
+  });
+
+  it('paginates tips and exposes full dates in tooltips', () => {
+    render(
+      <TipHistory
+        data={{
+          tips: Array.from({ length: 16 }, (_, index) => ({
+            id: `tip-${index}`,
+            from: { id: 'from', displayName: `Alice ${index + 1}`, discordTag: 'alice' },
+            to: { id: 'to', displayName: 'Bob', discordTag: 'bob' },
+            amount: index + 1,
+            timestamp: Date.UTC(2026, 0, 16 - index),
+          })),
+        }}
+      />
+    );
+
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+    const firstDate = screen.getAllByText(/ago|in /)[0];
+    expect(firstDate).toHaveAttribute('title');
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+  });
+});
+
+it('moves back from the clamped tip page after refreshed data shrinks', () => {
+  const tips = Array.from({ length: 31 }, (_, index) => ({
+    id: `tip-${index}`,
+    from: { id: 'from', displayName: `Alice ${index + 1}`, discordTag: 'alice' },
+    to: { id: 'to', displayName: 'Bob', discordTag: 'bob' },
+    amount: index + 1,
+    timestamp: Date.UTC(2026, 0, 31 - index),
+  }));
+  const { rerender } = render(<TipHistory data={{ tips }} />);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  expect(screen.getByText('Page 3 of 3')).toBeInTheDocument();
+
+  rerender(<TipHistory data={{ tips: tips.slice(0, 16) }} />);
+  expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+
+  expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+});
