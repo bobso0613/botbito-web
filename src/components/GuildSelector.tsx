@@ -35,7 +35,7 @@ const useGuildNavigation = () => {
   return useCallback(
     (guildId: string) => {
       setSelectedGuildId(guildId);
-      void navigate(guildId ? `/guilds/${guildId}` : '/guilds');
+      void navigate(guildId !== '' ? `/guilds/${guildId}` : '/guilds');
     },
     [navigate]
   );

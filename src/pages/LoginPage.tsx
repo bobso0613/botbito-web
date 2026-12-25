@@ -23,7 +23,7 @@ export const LoginPage = () => (
           src={`${import.meta.env.BASE_URL}botbitoicon.png`}
           alt=""
           loading="lazy"
-          className="mx-auto mb-5 h-[200px] w-[200px] rounded-2xl object-cover"
+          className="mx-auto mb-5 h-50 w-50 rounded-2xl object-cover"
         />
         <h1 className="text-3xl font-bold text-white">Botbito Dashboard</h1>
         <p className="mt-3 text-slate-400">
