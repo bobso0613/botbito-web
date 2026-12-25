@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   formatZeny,
+  getDiscordChannelUrl,
   getPendingShareTitle,
   getRelativeTime,
   getRunRoleLabel,
@@ -13,6 +14,20 @@ describe('dashboard display helpers', () => {
     expect(formatZeny(123.9)).toBe('123 z');
     expect(parseDashboardDate(1_800_000_000)?.toISOString()).toBe('2027-01-15T08:00:00.000Z');
     expect(parseDashboardDate(1_800_000_000_000)?.toISOString()).toBe('2027-01-15T08:00:00.000Z');
+  });
+
+  it('rejects missing and numeric-zero timestamps instead of showing the epoch', () => {
+    expect(parseDashboardDate(0)).toBeNull();
+    expect(parseDashboardDate('0')).toBeNull();
+    expect(parseDashboardDate('')).toBeNull();
+    expect(parseDashboardDate('  ')).toBeNull();
+    expect(parseDashboardDate(-1)).toBeNull();
+  });
+
+  it('encodes Discord URL path segments', () => {
+    expect(getDiscordChannelUrl('guild/1', 'channel 1')).toBe(
+      'https://discord.com/channels/guild%2F1/channel%201'
+    );
   });
 
   it('formats future relative times as minutes, hours, and days', () => {

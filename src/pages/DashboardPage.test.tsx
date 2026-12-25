@@ -139,7 +139,41 @@ describe('DashboardPage', () => {
     expect(getGuildDashboardCooldowns).toHaveBeenCalledWith('guild-1');
     expect(getGuildDashboardTips).toHaveBeenCalledWith('guild-1');
   });
+});
 
+describe('DashboardPage feature availability', () => {
+  it('does not request or render payout features for signup-only guilds', async () => {
+    auth.guilds = [{ ...guild.guild, isPayoutEnabled: false }];
+    renderPage();
+
+    expect(await screen.findByText('You have no upcoming runs.')).toBeInTheDocument();
+    expect(getGuildDashboardUpcomingRuns).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardAvailableRuns).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardCooldowns).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardPayouts).not.toHaveBeenCalled();
+    expect(getGuildDashboardPendingShares).not.toHaveBeenCalled();
+    expect(getGuildDashboardStats).not.toHaveBeenCalled();
+    expect(getGuildDashboardTips).not.toHaveBeenCalled();
+    expect(screen.queryByText('💸Payout')).not.toBeInTheDocument();
+  });
+
+  it('does not request or render signup features for payout-only guilds', async () => {
+    auth.guilds = [{ ...guild.guild, isSignupEnabled: false }];
+    renderPage();
+
+    expect(await screen.findByText('No pending shares right now.')).toBeInTheDocument();
+    expect(getGuildDashboardPayouts).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardPendingShares).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardStats).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardTips).toHaveBeenCalledWith('guild-1');
+    expect(getGuildDashboardUpcomingRuns).not.toHaveBeenCalled();
+    expect(getGuildDashboardAvailableRuns).not.toHaveBeenCalled();
+    expect(getGuildDashboardCooldowns).not.toHaveBeenCalled();
+    expect(screen.queryByText('📅 Your upcoming runs')).not.toBeInTheDocument();
+  });
+});
+
+describe('DashboardPage', () => {
   it('renders the guild-selection prompt', () => {
     renderPage('/guilds');
     expect(screen.getByText('Choose a Discord server')).toBeInTheDocument();
@@ -277,7 +311,9 @@ describe('DashboardPage content', () => {
     expect(await screen.findByText('0 of 1 attempt')).toBeInTheDocument();
     expect(await screen.findByText('0 of 2 attempts')).toBeInTheDocument();
   });
+});
 
+describe('DashboardPage route and metadata content', () => {
   it('renders pending share vendor and instance details plus upcoming role status', async () => {
     vi.mocked(getGuildDashboardPendingShares).mockResolvedValue(detailedPendingShares);
     vi.mocked(getGuildDashboardUpcomingRuns).mockResolvedValue(detailedUpcomingRuns);

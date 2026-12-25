@@ -42,7 +42,7 @@ export const PayoutSummary = ({ data }: { data: GuildDashboardPayouts }) => {
               data.payout.claimableEmojiUrl !== '' ? (
                 <img
                   src={data.payout.claimableEmojiUrl}
-                  alt="Claimable"
+                  alt=""
                   className="h-3.5 w-3.5 object-contain"
                 />
               ) : (
@@ -60,7 +60,7 @@ export const PayoutSummary = ({ data }: { data: GuildDashboardPayouts }) => {
         <p className="mt-3 text-xs text-slate-400">
           {'Please ping '}
           <a
-            href={`https://discord.com/users/${data.payout.claimContact.id}`}
+            href={`https://discord.com/users/${encodeURIComponent(data.payout.claimContact.id)}`}
             target="_blank"
             rel="noreferrer"
             className="text-sky-300 underline decoration-sky-400/60 underline-offset-2 hover:text-sky-200"

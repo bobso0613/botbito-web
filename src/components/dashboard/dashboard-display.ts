@@ -43,17 +43,29 @@ export const pluralize = (count: number, singular: string, plural = `${singular}
   count === 1 ? singular : plural;
 
 /**
+ * Converts a positive numeric timestamp into a valid Date.
+ * @param value - Unix seconds or Unix milliseconds.
+ * @returns Parsed date, or `null` for invalid or missing timestamps.
+ */
+const parseNumericDashboardDate = (value: number): Date | null => {
+  if (!Number.isFinite(value) || value <= 0) return null;
+  const date = new Date(value < 10_000_000_000 ? value * 1000 : value);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
+/**
  * Converts supported API timestamps into a valid Date, or `null`.
  * @param value - Unix seconds, Unix milliseconds, ISO date, or `null`.
  * @returns Parsed date, or `null` for missing or invalid values.
  */
 export const parseDashboardDate = (value: DashboardDate | undefined): Date | null => {
   if (value === null || value === undefined) return null;
-  const numeric = typeof value === 'number' ? value : Number(value);
-  let date = new Date(value);
-  if (Number.isFinite(numeric) && numeric > 0) {
-    date = new Date(numeric < 10_000_000_000 ? numeric * 1000 : numeric);
-  }
+  if (typeof value === 'number') return parseNumericDashboardDate(value);
+  const normalized = value.trim();
+  if (normalized === '') return null;
+  const numeric = Number(normalized);
+  if (Number.isFinite(numeric)) return parseNumericDashboardDate(numeric);
+  const date = new Date(normalized);
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
@@ -86,7 +98,7 @@ export const getRelativeTime = (date: Date, now = Date.now()): string => {
  * @returns Absolute Discord URL.
  */
 export const getDiscordChannelUrl = (guildId: string, channelId: string) =>
-  `https://discord.com/channels/${guildId}/${channelId}`;
+  `https://discord.com/channels/${encodeURIComponent(guildId)}/${encodeURIComponent(channelId)}`;
 
 /**
  * Formats the authenticated member's role, character, and TBC state.

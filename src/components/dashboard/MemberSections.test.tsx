@@ -77,3 +77,24 @@ describe('MemberSections', () => {
     expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
   });
 });
+
+it('moves back from the clamped tip page after refreshed data shrinks', () => {
+  const tips = Array.from({ length: 31 }, (_, index) => ({
+    id: `tip-${index}`,
+    from: { id: 'from', displayName: `Alice ${index + 1}`, discordTag: 'alice' },
+    to: { id: 'to', displayName: 'Bob', discordTag: 'bob' },
+    amount: index + 1,
+    timestamp: Date.UTC(2026, 0, 31 - index),
+  }));
+  const { rerender } = render(<TipHistory data={{ tips }} />);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  expect(screen.getByText('Page 3 of 3')).toBeInTheDocument();
+
+  rerender(<TipHistory data={{ tips: tips.slice(0, 16) }} />);
+  expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+
+  expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+});

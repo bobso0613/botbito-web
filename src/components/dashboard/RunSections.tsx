@@ -64,15 +64,17 @@ const RunItem = ({ guildId, run, actionLabel }: RunItemProps) => {
             <p className="mt-1 text-[0.7rem] text-slate-500">Organized by {run.organizerName}</p>
           ) : null}
         </div>
-        <a
-          className="shrink-0 self-start rounded-md border border-indigo-400/30 bg-indigo-400/10 px-3 py-2 text-xs font-bold text-indigo-200 hover:bg-indigo-400/20"
-          href={getDiscordChannelUrl(guildId, run.channelId)}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`Open ${run.title} in Discord`}
-        >
-          {actionLabel}
-        </a>
+        {run.channelId !== '' ? (
+          <a
+            className="shrink-0 self-start rounded-md border border-indigo-400/30 bg-indigo-400/10 px-3 py-2 text-xs font-bold text-indigo-200 hover:bg-indigo-400/20"
+            href={getDiscordChannelUrl(guildId, run.channelId)}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Open ${run.title} in Discord`}
+          >
+            {actionLabel}
+          </a>
+        ) : null}
       </div>
     </li>
   );
@@ -160,7 +162,7 @@ export const PendingShares = ({
   data: GuildDashboardPendingShares;
 }) =>
   data.pendingShares.length > 0 ? (
-    <ul className="divide-y divide-white/5">
+    <ul className="space-y-3">
       {data.pendingShares.map((share) => {
         const date = parseDashboardDate(share.timestamp);
         const title = getPendingShareTitle(share);

@@ -164,7 +164,7 @@ export const TipHistory = ({ data }: { data: GuildDashboardTips }) => {
               type="button"
               className="rounded-md border border-slate-700 px-2 py-1 text-slate-300 disabled:cursor-not-allowed disabled:opacity-40"
               disabled={currentPage === 0}
-              onClick={() => setPage((current) => Math.max(0, current - 1))}
+              onClick={() => setPage(Math.max(0, currentPage - 1))}
             >
               Previous
             </button>
@@ -172,7 +172,7 @@ export const TipHistory = ({ data }: { data: GuildDashboardTips }) => {
               type="button"
               className="rounded-md border border-slate-700 px-2 py-1 text-slate-300 disabled:cursor-not-allowed disabled:opacity-40"
               disabled={currentPage === totalPages - 1}
-              onClick={() => setPage((current) => Math.min(totalPages - 1, current + 1))}
+              onClick={() => setPage(Math.min(totalPages - 1, currentPage + 1))}
             >
               Next
             </button>

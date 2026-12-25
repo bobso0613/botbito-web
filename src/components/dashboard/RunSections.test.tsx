@@ -26,6 +26,19 @@ describe('RunSections', () => {
     );
   });
 
+  it('omits Discord actions when a run has no channel', () => {
+    render(
+      <UpcomingRuns
+        guildId="guild-1"
+        data={{ upcomingRuns: [{ ...run, channelId: '', channelName: null }] }}
+      />
+    );
+
+    expect(
+      screen.queryByRole('link', { name: 'Open Friday Run in Discord' })
+    ).not.toBeInTheDocument();
+  });
+
   it('filters outdated open runs and labels available actions as join', () => {
     render(
       <AvailableRuns

@@ -30,6 +30,16 @@ export interface DashboardContentProps {
 
 type PersonalDashboardProps = Omit<DashboardContentProps, 'userDisplayName'>;
 
+const PayoutDashboardResource = ({
+  state,
+}: {
+  state: DashboardSectionState<GuildDashboardPayouts>;
+}) => (
+  <DashboardResource title="💸Payout" refreshLabel="payout" skeletonVariant="payout" state={state}>
+    {(data) => <PayoutSummary data={data} />}
+  </DashboardResource>
+);
+
 const PersonalDashboard = ({
   guild,
   payouts,
@@ -41,62 +51,67 @@ const PersonalDashboard = ({
   tips,
 }: PersonalDashboardProps) => (
   <div className="grid w-full items-start gap-x-8 gap-y-4 lg:grid-cols-2">
-    <DashboardResource
-      title="💸Payout"
-      refreshLabel="payout"
-      skeletonVariant="payout"
-      state={payouts}
-    >
-      {(data) => <PayoutSummary data={data} />}
-    </DashboardResource>
-    <DashboardResource
-      title="📅 Your upcoming runs"
-      refreshLabel="upcoming runs"
-      skeletonVariant="list"
-      state={upcomingRuns}
-    >
-      {(data) => <UpcomingRuns guildId={guild.id} data={data} />}
-    </DashboardResource>
-    <DashboardResource
-      title="🛒 Currently Vending"
-      refreshLabel="currently vending"
-      skeletonVariant="list"
-      state={pendingShares}
-    >
-      {(data) => <PendingShares guildId={guild.id} data={data} />}
-    </DashboardResource>
-    <DashboardResource
-      title={`📋 ${guild.name}'s open runs`}
-      refreshLabel="open runs"
-      skeletonVariant="list"
-      state={availableRuns}
-    >
-      {(data) => <AvailableRuns guildId={guild.id} data={data} />}
-    </DashboardResource>
-    <DashboardResource
-      title="🫙 Tips Given/Received"
-      refreshLabel="tips given and received"
-      skeletonVariant="stats"
-      state={tips}
-    >
-      {(data) => <TipHistory data={data} />}
-    </DashboardResource>
-    <DashboardResource
-      title={getCooldownTitle(cooldowns.data)}
-      refreshLabel="cooldowns"
-      skeletonVariant="cooldowns"
-      state={cooldowns}
-    >
-      {(data) => <Cooldowns data={data} />}
-    </DashboardResource>
-    <DashboardResource
-      title="📊 Your stats"
-      refreshLabel="personal stats"
-      skeletonVariant="stats"
-      state={stats}
-    >
-      {(data) => <PersonalStats data={data} />}
-    </DashboardResource>
+    {guild.isPayoutEnabled ? <PayoutDashboardResource state={payouts} /> : null}
+    {guild.isSignupEnabled ? (
+      <DashboardResource
+        title="📅 Your upcoming runs"
+        refreshLabel="upcoming runs"
+        skeletonVariant="list"
+        state={upcomingRuns}
+      >
+        {(data) => <UpcomingRuns guildId={guild.id} data={data} />}
+      </DashboardResource>
+    ) : null}
+    {guild.isPayoutEnabled ? (
+      <DashboardResource
+        title="🛒 Currently Vending"
+        refreshLabel="currently vending"
+        skeletonVariant="list"
+        state={pendingShares}
+      >
+        {(data) => <PendingShares guildId={guild.id} data={data} />}
+      </DashboardResource>
+    ) : null}
+    {guild.isSignupEnabled ? (
+      <DashboardResource
+        title={`📋 ${guild.name}'s open runs`}
+        refreshLabel="open runs"
+        skeletonVariant="list"
+        state={availableRuns}
+      >
+        {(data) => <AvailableRuns guildId={guild.id} data={data} />}
+      </DashboardResource>
+    ) : null}
+    {guild.isPayoutEnabled ? (
+      <DashboardResource
+        title="🫙 Tips Given/Received"
+        refreshLabel="tips given and received"
+        skeletonVariant="stats"
+        state={tips}
+      >
+        {(data) => <TipHistory data={data} />}
+      </DashboardResource>
+    ) : null}
+    {guild.isSignupEnabled ? (
+      <DashboardResource
+        title={getCooldownTitle(cooldowns.data)}
+        refreshLabel="cooldowns"
+        skeletonVariant="cooldowns"
+        state={cooldowns}
+      >
+        {(data) => <Cooldowns data={data} />}
+      </DashboardResource>
+    ) : null}
+    {guild.isPayoutEnabled ? (
+      <DashboardResource
+        title="📊 Your stats"
+        refreshLabel="personal stats"
+        skeletonVariant="stats"
+        state={stats}
+      >
+        {(data) => <PersonalStats data={data} />}
+      </DashboardResource>
+    ) : null}
   </div>
 );
 
@@ -131,6 +146,8 @@ export const DashboardContent = (props: DashboardContentProps) => {
             key={tab}
             type="button"
             role="tab"
+            id={`${tab}-dashboard-tab`}
+            aria-controls={`${tab}-dashboard-panel`}
             aria-selected={activeTab === tab}
             className={`mr-6 border-b-2 px-1 py-2 text-sm font-semibold capitalize transition-colors ${
               activeTab === tab
@@ -145,9 +162,16 @@ export const DashboardContent = (props: DashboardContentProps) => {
       </div>
 
       {activeTab === 'personal' ? (
-        <PersonalDashboard guild={guild} {...personalProps} />
+        <div id="personal-dashboard-panel" role="tabpanel" aria-labelledby="personal-dashboard-tab">
+          <PersonalDashboard guild={guild} {...personalProps} />
+        </div>
       ) : (
-        <section className="py-20 text-center">
+        <section
+          id="guild-dashboard-panel"
+          role="tabpanel"
+          aria-labelledby="guild-dashboard-tab"
+          className="py-20 text-center"
+        >
           <p className="text-lg font-semibold text-slate-300">Guild dashboard</p>
           <p className="mt-2 text-sm text-slate-500">Coming soon.</p>
         </section>

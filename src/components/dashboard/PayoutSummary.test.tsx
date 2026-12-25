@@ -27,7 +27,8 @@ describe('PayoutSummary', () => {
   it('renders Excel-color cards, whole amounts, and the custom claimable emoji', () => {
     render(<PayoutSummary data={data} />);
 
-    expect(screen.getByAltText('Claimable')).toHaveAttribute('src', data.payout.claimableEmojiUrl);
+    expect(screen.getByRole('presentation')).toHaveAttribute('src', data.payout.claimableEmojiUrl);
+    expect(screen.getByRole('presentation')).toHaveAttribute('alt', '');
     expect(screen.getByText('2 z')).toBeInTheDocument();
     expect(screen.getByText('1 z')).toBeInTheDocument();
     expect(screen.getByText('3 z')).toBeInTheDocument();

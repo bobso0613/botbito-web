@@ -59,7 +59,10 @@ describe('DashboardResource', () => {
     );
 
     expect(screen.getByText('Test')).toBeInTheDocument();
-    fireEvent.click(screen.getByText('Refresh failed. Retry'));
+    const retry = screen.getByText('Refresh failed. Retry');
+    expect(retry).toHaveRole('alert');
+    expect(retry).toHaveAttribute('title', 'Refresh failed');
+    fireEvent.click(retry);
     expect(reload).toHaveBeenCalledTimes(1);
   });
 });

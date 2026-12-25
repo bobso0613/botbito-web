@@ -42,14 +42,15 @@ export const DashboardPage = ({ requiresGuildSelection = false }: DashboardPageP
     () => guilds.find((guild) => guild.id === guildId),
     [guilds, guildId]
   );
-  const requestGuildId = selectedGuild ? guildId : undefined;
-  const payouts = useDashboardSection(requestGuildId, getGuildDashboardPayouts);
-  const upcomingRuns = useDashboardSection(requestGuildId, getGuildDashboardUpcomingRuns);
-  const pendingShares = useDashboardSection(requestGuildId, getGuildDashboardPendingShares);
-  const availableRuns = useDashboardSection(requestGuildId, getGuildDashboardAvailableRuns);
-  const stats = useDashboardSection(requestGuildId, getGuildDashboardStats);
-  const cooldowns = useDashboardSection(requestGuildId, getGuildDashboardCooldowns);
-  const tips = useDashboardSection(requestGuildId, getGuildDashboardTips);
+  const payoutGuildId = selectedGuild?.isPayoutEnabled === true ? guildId : undefined;
+  const signupGuildId = selectedGuild?.isSignupEnabled === true ? guildId : undefined;
+  const payouts = useDashboardSection(payoutGuildId, getGuildDashboardPayouts);
+  const upcomingRuns = useDashboardSection(signupGuildId, getGuildDashboardUpcomingRuns);
+  const pendingShares = useDashboardSection(payoutGuildId, getGuildDashboardPendingShares);
+  const availableRuns = useDashboardSection(signupGuildId, getGuildDashboardAvailableRuns);
+  const stats = useDashboardSection(payoutGuildId, getGuildDashboardStats);
+  const cooldowns = useDashboardSection(signupGuildId, getGuildDashboardCooldowns);
+  const tips = useDashboardSection(payoutGuildId, getGuildDashboardTips);
   const hasUnauthorizedSection = [
     payouts,
     upcomingRuns,
