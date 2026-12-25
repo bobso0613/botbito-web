@@ -77,15 +77,15 @@ export const DashboardResource = <T,>({
       <>
         {children(state.data)}
         {state.error !== null ? (
-          <button
-            type="button"
-            className="mt-4 text-sm font-semibold text-red-300 underline"
-            role="alert"
-            title={state.error}
-            onClick={state.reload}
-          >
-            Refresh failed. Retry
-          </button>
+          <div className="mt-4" role="alert" title={state.error}>
+            <button
+              type="button"
+              className="text-sm font-semibold text-red-300 underline"
+              onClick={state.reload}
+            >
+              Refresh failed. Retry
+            </button>
+          </div>
         ) : null}
       </>
     );

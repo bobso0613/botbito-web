@@ -59,9 +59,9 @@ describe('DashboardResource', () => {
     );
 
     expect(screen.getByText('Test')).toBeInTheDocument();
-    const retry = screen.getByText('Refresh failed. Retry');
-    expect(retry).toHaveRole('alert');
-    expect(retry).toHaveAttribute('title', 'Refresh failed');
+    const retry = screen.getByRole('button', { name: 'Refresh failed. Retry' });
+    const alert = retry.closest('[role="alert"]');
+    expect(alert).toHaveAttribute('title', 'Refresh failed');
     fireEvent.click(retry);
     expect(reload).toHaveBeenCalledTimes(1);
   });
