@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import type {
+  DashboardTip,
   GuildDashboardCooldowns,
   GuildDashboardStats,
   GuildDashboardTips,
@@ -15,6 +16,35 @@ import {
 } from './dashboard-display';
 
 const TIP_PAGE_SIZE = 15;
+
+const formatSignedZeny = (amount: number) =>
+  `${amount >= 0 ? '+' : '-'}${formatZeny(Math.abs(amount))}`;
+
+const TipTableRow = ({ tip }: { tip: DashboardTip }) => {
+  const date = parseDashboardDate(tip.timestamp);
+  return (
+    <tr className="text-slate-300">
+      <td className="max-w-64 truncate px-2 py-2">
+        <span className="text-slate-400">@{tip.from.displayName}</span>
+        {' → '}
+        <span>@{tip.to.displayName}</span>
+      </td>
+      <td
+        className={`whitespace-nowrap px-2 py-2 text-right font-semibold ${
+          tip.amount >= 0 ? 'text-emerald-300' : 'text-red-300'
+        }`}
+      >
+        {formatSignedZeny(tip.amount)}
+      </td>
+      <td
+        className="whitespace-nowrap px-2 py-2 text-right text-slate-500"
+        title={date !== null ? fullDateFormatter.format(date) : 'Unknown date'}
+      >
+        {date !== null ? getRelativeTime(date) : 'Unknown'}
+      </td>
+    </tr>
+  );
+};
 
 /**
  * Renders the authenticated member's alphabetically sorted personal statistics.
@@ -41,7 +71,11 @@ export const PersonalStats = ({ data }: { data: GuildDashboardStats }) =>
                 {stat.joinedRuns}/{stat.totalRuns} runs
               </p>
             </div>
-            <span className="shrink-0 text-sm font-bold text-slate-300">
+            <span
+              className={`shrink-0 text-sm font-bold ${
+                stat.amount >= 0 ? 'text-emerald-300' : 'text-red-300'
+              }`}
+            >
               {formatZeny(stat.amount)}
             </span>
           </li>
@@ -130,27 +164,9 @@ export const TipHistory = ({ data }: { data: GuildDashboardTips }) => {
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
-            {displayedTips.map((tip) => {
-              const date = parseDashboardDate(tip.timestamp);
-              return (
-                <tr key={tip.id} className="text-slate-300">
-                  <td className="max-w-64 truncate px-2 py-2">
-                    <span className="text-slate-400">@{tip.from.displayName}</span>
-                    {' → '}
-                    <span>@{tip.to.displayName}</span>
-                  </td>
-                  <td className="whitespace-nowrap px-2 py-2 text-right font-semibold text-slate-200">
-                    {formatZeny(tip.amount)}
-                  </td>
-                  <td
-                    className="whitespace-nowrap px-2 py-2 text-right text-slate-500"
-                    title={date !== null ? fullDateFormatter.format(date) : 'Unknown date'}
-                  >
-                    {date !== null ? getRelativeTime(date) : 'Unknown'}
-                  </td>
-                </tr>
-              );
-            })}
+            {displayedTips.map((tip) => (
+              <TipTableRow key={tip.id} tip={tip} />
+            ))}
           </tbody>
         </table>
       </div>

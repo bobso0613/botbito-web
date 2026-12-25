@@ -220,7 +220,7 @@ describe('DashboardPage', () => {
 
     expect(await screen.findByText('@Alice')).toBeInTheDocument();
     expect(await screen.findByText('@Bob')).toBeInTheDocument();
-    expect(screen.getByText('10 z')).toBeInTheDocument();
+    expect(screen.getByText('+10 z')).toHaveClass('text-emerald-300');
   });
 
   it('paginates tip history using fifteen records per page', async () => {

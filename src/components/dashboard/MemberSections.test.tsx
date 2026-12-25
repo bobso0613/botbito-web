@@ -10,7 +10,7 @@ describe('MemberSections', () => {
         data={{
           stats: {
             personal: [
-              { name: 'Zulu', amount: 2, joinedRuns: 1, totalRuns: 1 },
+              { name: 'Zulu', amount: -2, joinedRuns: 1, totalRuns: 1 },
               { name: 'Alpha', amount: 1, joinedRuns: 1, totalRuns: 1 },
             ],
             guild: [],
@@ -23,6 +23,8 @@ describe('MemberSections', () => {
       expect.stringContaining('Alpha'),
       expect.stringContaining('Zulu'),
     ]);
+    expect(screen.getByText('1 z')).toHaveClass('text-emerald-300');
+    expect(screen.getByText('-2 z')).toHaveClass('text-red-300');
   });
 
   it('pluralizes cooldown attempt counts', () => {
@@ -54,7 +56,9 @@ describe('MemberSections', () => {
     expect(screen.getByText('0 of 1 attempt')).toBeInTheDocument();
     expect(screen.getByText('1 run')).toBeInTheDocument();
   });
+});
 
+describe('TipHistory', () => {
   it('paginates tips and exposes full dates in tooltips', () => {
     render(
       <TipHistory
@@ -75,6 +79,26 @@ describe('MemberSections', () => {
     expect(firstDate).toHaveAttribute('title');
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+  });
+
+  it('uses red styling for sent tip amounts', () => {
+    render(
+      <TipHistory
+        data={{
+          tips: [
+            {
+              id: 'tip-sent',
+              from: { id: 'alice', displayName: 'Alice', discordTag: 'alice' },
+              to: { id: 'bob', displayName: 'Bob', discordTag: 'bob' },
+              amount: -25,
+              timestamp: Date.now(),
+            },
+          ],
+        }}
+      />
+    );
+
+    expect(screen.getByText('-25 z')).toHaveClass('text-red-300');
   });
 });
 
