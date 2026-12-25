@@ -112,6 +112,8 @@ const renderPage = (path = '/guilds/guild-1') =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  auth.user.id = 'user-1';
+  auth.user.displayName = 'Alice';
   auth.guilds = [guild.guild];
   vi.mocked(getGuildDashboardPayouts).mockResolvedValue({ payout: guild.payout });
   vi.mocked(getGuildDashboardUpcomingRuns).mockResolvedValue({ upcomingRuns: [] });
@@ -220,7 +222,9 @@ describe('DashboardPage', () => {
 
     expect(await screen.findByText('@Alice')).toBeInTheDocument();
     expect(await screen.findByText('@Bob')).toBeInTheDocument();
-    expect(screen.getByText('+10 z')).toHaveClass('text-emerald-300');
+    expect(screen.getAllByText('-10 z').find((element) => element.tagName === 'TD')).toHaveClass(
+      'text-red-300'
+    );
   });
 
   it('paginates tip history using fifteen records per page', async () => {
@@ -322,10 +326,33 @@ describe('DashboardPage route and metadata content', () => {
 
     expect(await screen.findByRole('link', { name: 'Friday ET [🪜, 🔥]' })).toHaveAttribute(
       'href',
-      'https://discord.com/channels/guild-1/thread-1'
+      'discord://-/channels/guild-1/thread-1'
     );
     expect(await screen.findByText('Vendor: Bob')).toBeInTheDocument();
     expect(await screen.findByText('Playing as: High Priest (Cleric Name) ❓')).toBeInTheDocument();
+  });
+
+  it('uses the personalized greeting and groups stats with vending in the second row', async () => {
+    auth.user.id = '122921412129325060';
+
+    renderPage();
+
+    expect(screen.getByText('Hi, Alice! 😘😍')).toBeInTheDocument();
+    const stats = screen.getByText('📊 Your stats').closest('section');
+    const groupedSection = stats?.parentElement;
+    expect(groupedSection).toHaveClass('space-y-4');
+    expect(stats).not.toHaveClass('lg:col-span-2');
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
+    ).toEqual([
+      '💸Payout',
+      '📅 Your upcoming runs',
+      '📊 Your stats',
+      '🛒 Currently Vending',
+      "📋 Test Guild's open runs",
+      '🫙 Tips Given/Received',
+      '⏲️ Your cooldowns',
+    ]);
   });
 
   it('rejects an unavailable route guild without requesting sections', () => {

@@ -27,9 +27,7 @@ const Footer = () => {
         <div className="text-right text-sm">
           Made by:{' '}
           <a
-            href="https://discord.com/users/92073343238279168"
-            target="_blank"
-            rel="noreferrer"
+            href="discord://-/users/92073343238279168"
             className="text-sky-300/70 underline decoration-sky-400/60 underline-offset-4 hover:text-sky-200"
           >
             bobito

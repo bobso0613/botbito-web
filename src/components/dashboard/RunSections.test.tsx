@@ -24,6 +24,15 @@ describe('RunSections', () => {
     expect(screen.getByRole('link', { name: 'Open Friday Run in Discord' })).toHaveTextContent(
       'View'
     );
+    expect(screen.getByRole('link', { name: 'Open Friday Run in Discord' })).toHaveAttribute(
+      'href',
+      'discord://-/channels/guild-1/channel-1'
+    );
+    expect(screen.getByRole('list')).toHaveClass('max-h-96', 'overflow-y-auto');
+    const item = screen.getByText('Friday Run').closest('li');
+    expect(item).toHaveClass('bg-yellow-400/15', 'border-yellow-400/40');
+    expect(screen.getByText(/\(in 1 hour 30 mins\)/)).toHaveClass('text-yellow-300');
+    expect(screen.getByText('(starting soon)')).toHaveClass('text-xs', 'font-normal');
   });
 
   it('omits Discord actions when a run has no channel', () => {
@@ -56,6 +65,8 @@ describe('RunSections', () => {
     expect(screen.getByRole('link', { name: 'Open Friday Run in Discord' })).toHaveTextContent(
       'Join'
     );
+    expect(screen.getByText('Friday Run').closest('li')).toHaveClass('bg-yellow-400/15');
+    expect(screen.getByText('(starting soon)')).toBeInTheDocument();
   });
 
   it('links pending payout threads and shows vendor metadata', () => {
@@ -81,8 +92,25 @@ describe('RunSections', () => {
 
     expect(screen.getByRole('link', { name: 'Friday Run [🪜]' })).toHaveAttribute(
       'href',
-      'https://discord.com/channels/guild-1/thread-1'
+      'discord://-/channels/guild-1/thread-1'
     );
     expect(screen.getByText('Vendor: Bob')).toBeInTheDocument();
+  });
+});
+
+describe('RunSections timing', () => {
+  it('keeps runs at least two hours away on the normal background', () => {
+    render(
+      <UpcomingRuns
+        guildId="guild-1"
+        data={{ upcomingRuns: [{ ...run, timestamp: Date.now() + 3 * 60 * 60_000 }] }}
+      />
+    );
+
+    expect(screen.getByText('Friday Run').closest('li')).toHaveClass(
+      'bg-white/10',
+      'border-white/10'
+    );
+    expect(screen.queryByText('(starting soon)')).not.toBeInTheDocument();
   });
 });

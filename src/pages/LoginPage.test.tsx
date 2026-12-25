@@ -34,7 +34,7 @@ describe('LoginPage', () => {
     );
     expect(screen.getByRole('link', { name: 'bobito' })).toHaveAttribute(
       'href',
-      'https://discord.com/users/92073343238279168'
+      'discord://-/users/92073343238279168'
     );
   });
 });

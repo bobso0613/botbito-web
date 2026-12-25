@@ -26,7 +26,7 @@ describe('dashboard display helpers', () => {
 
   it('encodes Discord URL path segments', () => {
     expect(getDiscordChannelUrl('guild/1', 'channel 1')).toBe(
-      'https://discord.com/channels/guild%2F1/channel%201'
+      'discord://-/channels/guild%2F1/channel%201'
     );
   });
 

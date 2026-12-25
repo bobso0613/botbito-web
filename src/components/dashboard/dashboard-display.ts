@@ -92,13 +92,13 @@ export const getRelativeTime = (date: Date, now = Date.now()): string => {
 };
 
 /**
- * Builds a Discord guild-channel or thread URL.
+ * Builds a Discord guild-channel or thread deep link.
  * @param guildId - Discord guild identifier.
  * @param channelId - Discord channel or thread identifier.
- * @returns Absolute Discord URL.
+ * @returns Discord application deep link.
  */
 export const getDiscordChannelUrl = (guildId: string, channelId: string) =>
-  `https://discord.com/channels/${encodeURIComponent(guildId)}/${encodeURIComponent(channelId)}`;
+  `discord://-/channels/${encodeURIComponent(guildId)}/${encodeURIComponent(channelId)}`;
 
 /**
  * Formats the authenticated member's role, character, and TBC state.

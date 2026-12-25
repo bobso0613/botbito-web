@@ -35,24 +35,14 @@ it('should display creator link', () => {
 it('should have correct href for creator', () => {
   const { getByText } = render(React.createElement(Footer));
   const link = getByText('bobito');
-  expect(link.getAttribute('href')).toContain('discord.com');
+  expect(link.getAttribute('href')).toBe('discord://-/users/92073343238279168');
 });
 
-it('should have target blank on external links', () => {
+it('should not open Discord deep links in a new tab', () => {
   const { container } = render(React.createElement(Footer));
-  const links = container.querySelectorAll('a[target]');
-  links.forEach((link) => {
-    expect(link.getAttribute('target')).toBe('_blank');
-  });
-  expect(links).toHaveLength(1);
-});
-
-it('should have noreferrer policy on external links', () => {
-  const { container } = render(React.createElement(Footer));
-  const links = container.querySelectorAll('a[target]');
-  links.forEach((link) => {
-    expect(link.getAttribute('rel')).toContain('noreferrer');
-  });
+  const link = container.querySelector('a[href^="discord:"]');
+  expect(link).not.toHaveAttribute('target');
+  expect(link).not.toHaveAttribute('rel');
 });
 
 it('should link to both public legal documents', () => {
