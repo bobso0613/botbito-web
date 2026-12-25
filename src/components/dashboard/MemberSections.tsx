@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import type {
+  DashboardTip,
   GuildDashboardCooldowns,
   GuildDashboardStats,
   GuildDashboardTips,
@@ -15,6 +16,43 @@ import {
 } from './dashboard-display';
 
 const TIP_PAGE_SIZE = 15;
+
+const formatSignedZeny = (amount: number) =>
+  `${amount >= 0 ? '+' : '-'}${formatZeny(Math.abs(amount))}`;
+
+const getAmountClassName = (amount: number) => {
+  if (amount > 0) return 'text-emerald-300';
+  if (amount < 0) return 'text-red-300';
+  return 'text-slate-300';
+};
+
+const TipTableRow = ({ tip, currentUserId }: { tip: DashboardTip; currentUserId: string }) => {
+  const date = parseDashboardDate(tip.timestamp);
+  const isSent = tip.from.id === currentUserId;
+  const signedAmount = isSent ? -Math.abs(tip.amount) : Math.abs(tip.amount);
+  return (
+    <tr className="text-slate-300">
+      <td className="max-w-64 truncate px-2 py-2">
+        <span className="text-slate-400">@{tip.from.displayName}</span>
+        {' → '}
+        <span>@{tip.to.displayName}</span>
+      </td>
+      <td
+        className={`whitespace-nowrap px-2 py-2 text-right font-semibold ${
+          signedAmount >= 0 ? 'text-emerald-300' : 'text-red-300'
+        }`}
+      >
+        {formatSignedZeny(signedAmount)}
+      </td>
+      <td
+        className="whitespace-nowrap px-2 py-2 text-right text-slate-500"
+        title={date !== null ? fullDateFormatter.format(date) : 'Unknown date'}
+      >
+        {date !== null ? getRelativeTime(date) : 'Unknown'}
+      </td>
+    </tr>
+  );
+};
 
 /**
  * Renders the authenticated member's alphabetically sorted personal statistics.
@@ -41,7 +79,7 @@ export const PersonalStats = ({ data }: { data: GuildDashboardStats }) =>
                 {stat.joinedRuns}/{stat.totalRuns} runs
               </p>
             </div>
-            <span className="shrink-0 text-sm font-bold text-slate-300">
+            <span className={`shrink-0 text-sm font-bold ${getAmountClassName(stat.amount)}`}>
               {formatZeny(stat.amount)}
             </span>
           </li>
@@ -103,9 +141,16 @@ export const Cooldowns = ({ data }: { data: GuildDashboardCooldowns }) => (
  * Renders the `/tip show` table with 15-row client pagination.
  * @param root0 - Component properties.
  * @param root0.data - Confirmed tip history response.
+ * @param root0.currentUserId - Authenticated Discord user identifier.
  * @returns Tip table, pagination controls, or an empty state.
  */
-export const TipHistory = ({ data }: { data: GuildDashboardTips }) => {
+export const TipHistory = ({
+  data,
+  currentUserId,
+}: {
+  data: GuildDashboardTips;
+  currentUserId: string;
+}) => {
   const [page, setPage] = useState(0);
   if (data.tips.length === 0) {
     return <p className="py-5 text-center text-sm text-slate-400">No tips in the last 30 days.</p>;
@@ -130,27 +175,9 @@ export const TipHistory = ({ data }: { data: GuildDashboardTips }) => {
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
-            {displayedTips.map((tip) => {
-              const date = parseDashboardDate(tip.timestamp);
-              return (
-                <tr key={tip.id} className="text-slate-300">
-                  <td className="max-w-64 truncate px-2 py-2">
-                    <span className="text-slate-400">@{tip.from.displayName}</span>
-                    {' → '}
-                    <span>@{tip.to.displayName}</span>
-                  </td>
-                  <td className="whitespace-nowrap px-2 py-2 text-right font-semibold text-slate-200">
-                    {formatZeny(tip.amount)}
-                  </td>
-                  <td
-                    className="whitespace-nowrap px-2 py-2 text-right text-slate-500"
-                    title={date !== null ? fullDateFormatter.format(date) : 'Unknown date'}
-                  >
-                    {date !== null ? getRelativeTime(date) : 'Unknown'}
-                  </td>
-                </tr>
-              );
-            })}
+            {displayedTips.map((tip) => (
+              <TipTableRow key={tip.id} tip={tip} currentUserId={currentUserId} />
+            ))}
           </tbody>
         </table>
       </div>

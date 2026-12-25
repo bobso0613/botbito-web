@@ -19,6 +19,7 @@ import { AvailableRuns, PendingShares, UpcomingRuns } from './RunSections';
 export interface DashboardContentProps {
   guild: BotbitoGuild;
   userDisplayName?: string;
+  userId?: string;
   payouts: DashboardSectionState<GuildDashboardPayouts>;
   upcomingRuns: DashboardSectionState<GuildDashboardUpcomingRuns>;
   pendingShares: DashboardSectionState<GuildDashboardPendingShares>;
@@ -32,16 +33,32 @@ type PersonalDashboardProps = Omit<DashboardContentProps, 'userDisplayName'>;
 
 const PayoutDashboardResource = ({
   state,
+  tips,
+  currentUserId,
 }: {
   state: DashboardSectionState<GuildDashboardPayouts>;
+  tips: DashboardSectionState<GuildDashboardTips>;
+  currentUserId: string;
 }) => (
-  <DashboardResource title="💸Payout" refreshLabel="payout" skeletonVariant="payout" state={state}>
-    {(data) => <PayoutSummary data={data} />}
+  <DashboardResource
+    title="💸Payout"
+    refreshLabel="payout"
+    skeletonVariant="payout"
+    state={{
+      ...state,
+      reload: () => {
+        state.reload();
+        tips.reload();
+      },
+    }}
+  >
+    {(data) => <PayoutSummary data={data} tips={tips.data} currentUserId={currentUserId} />}
   </DashboardResource>
 );
 
 const PersonalDashboard = ({
   guild,
+  userId,
   payouts,
   upcomingRuns,
   pendingShares,
@@ -51,7 +68,9 @@ const PersonalDashboard = ({
   tips,
 }: PersonalDashboardProps) => (
   <div className="grid w-full items-start gap-x-8 gap-y-4 lg:grid-cols-2">
-    {guild.isPayoutEnabled ? <PayoutDashboardResource state={payouts} /> : null}
+    {guild.isPayoutEnabled ? (
+      <PayoutDashboardResource state={payouts} tips={tips} currentUserId={userId ?? ''} />
+    ) : null}
     {guild.isSignupEnabled ? (
       <DashboardResource
         title="📅 Your upcoming runs"
@@ -63,14 +82,24 @@ const PersonalDashboard = ({
       </DashboardResource>
     ) : null}
     {guild.isPayoutEnabled ? (
-      <DashboardResource
-        title="🛒 Currently Vending"
-        refreshLabel="currently vending"
-        skeletonVariant="list"
-        state={pendingShares}
-      >
-        {(data) => <PendingShares guildId={guild.id} data={data} />}
-      </DashboardResource>
+      <div className="min-w-0 space-y-4">
+        <DashboardResource
+          title="📊 Your stats"
+          refreshLabel="personal stats"
+          skeletonVariant="stats"
+          state={stats}
+        >
+          {(data) => <PersonalStats data={data} />}
+        </DashboardResource>
+        <DashboardResource
+          title="🛒 Currently Vending"
+          refreshLabel="currently vending"
+          skeletonVariant="list"
+          state={pendingShares}
+        >
+          {(data) => <PendingShares guildId={guild.id} data={data} />}
+        </DashboardResource>
+      </div>
     ) : null}
     {guild.isSignupEnabled ? (
       <DashboardResource
@@ -89,7 +118,7 @@ const PersonalDashboard = ({
         skeletonVariant="stats"
         state={tips}
       >
-        {(data) => <TipHistory data={data} />}
+        {(data) => <TipHistory data={data} currentUserId={userId ?? ''} />}
       </DashboardResource>
     ) : null}
     {guild.isSignupEnabled ? (
@@ -102,16 +131,6 @@ const PersonalDashboard = ({
         {(data) => <Cooldowns data={data} />}
       </DashboardResource>
     ) : null}
-    {guild.isPayoutEnabled ? (
-      <DashboardResource
-        title="📊 Your stats"
-        refreshLabel="personal stats"
-        skeletonVariant="stats"
-        state={stats}
-      >
-        {(data) => <PersonalStats data={data} />}
-      </DashboardResource>
-    ) : null}
   </div>
 );
 
@@ -122,14 +141,14 @@ const PersonalDashboard = ({
  */
 export const DashboardContent = (props: DashboardContentProps) => {
   const [activeTab, setActiveTab] = useState<'personal' | 'guild'>('personal');
-  const { guild, userDisplayName, ...personalProps } = props;
+  const { guild, userDisplayName, userId, ...personalProps } = props;
 
   return (
     <div className="w-full">
       <section className="px-5 py-4 sm:px-7 sm:py-5">
         <p className="text-sm font-semibold text-indigo-300">{guild.name}</p>
         <h1 className="mt-2 text-3xl font-black tracking-tight text-white sm:text-4xl">
-          Hi, {userDisplayName ?? 'adventurer'}! 🙂
+          Hi, {userDisplayName ?? 'adventurer'}! {userId === '122921412129325060' ? '😘😍' : '🙂'}
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
           Your runs, shares, stats, and cooldowns at a glance.
@@ -163,7 +182,7 @@ export const DashboardContent = (props: DashboardContentProps) => {
 
       {activeTab === 'personal' ? (
         <div id="personal-dashboard-panel" role="tabpanel" aria-labelledby="personal-dashboard-tab">
-          <PersonalDashboard guild={guild} {...personalProps} />
+          <PersonalDashboard guild={guild} userId={userId} {...personalProps} />
         </div>
       ) : (
         <section
