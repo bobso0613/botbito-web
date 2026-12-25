@@ -40,7 +40,18 @@ const PayoutDashboardResource = ({
   tips: DashboardSectionState<GuildDashboardTips>;
   currentUserId: string;
 }) => (
-  <DashboardResource title="💸Payout" refreshLabel="payout" skeletonVariant="payout" state={state}>
+  <DashboardResource
+    title="💸Payout"
+    refreshLabel="payout"
+    skeletonVariant="payout"
+    state={{
+      ...state,
+      reload: () => {
+        state.reload();
+        tips.reload();
+      },
+    }}
+  >
     {(data) => <PayoutSummary data={data} tips={tips.data} currentUserId={currentUserId} />}
   </DashboardResource>
 );

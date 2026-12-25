@@ -1,4 +1,9 @@
 import type { GuildDashboardPayouts, GuildDashboardTips } from '../../types/api';
+import {
+  getDiscordUserDeepLink,
+  getDiscordUserUrl,
+  openDiscordLink,
+} from '../../utils/discord-links';
 import { formatZeny } from './dashboard-display';
 
 const getTipBalance = (tips: GuildDashboardTips | null, currentUserId: string) =>
@@ -8,6 +13,30 @@ const getTipBalance = (tips: GuildDashboardTips | null, currentUserId: string) =
     if (tip.from.id === currentUserId) return total - amount;
     return total;
   }, 0) ?? null;
+
+const PayoutContact = ({
+  contact,
+}: {
+  contact: GuildDashboardPayouts['payout']['claimContact'];
+}) => {
+  if (contact === null || contact === undefined) return null;
+  const appUrl = getDiscordUserDeepLink(contact.id);
+  const webUrl = getDiscordUserUrl(contact.id);
+  return (
+    <p className="mt-3 text-xs text-slate-400">
+      {'Please ping '}
+      <a
+        href={webUrl}
+        data-discord-app-url={appUrl}
+        onClick={(event) => openDiscordLink(event, appUrl)}
+        className="text-sky-300 underline decoration-sky-400/60 underline-offset-2 hover:text-sky-200"
+      >
+        @{contact.tag}
+      </a>
+      {' if you want to claim.'}
+    </p>
+  );
+};
 
 /**
  * Displays the authenticated member's payout balances and claim contact.
@@ -50,7 +79,7 @@ export const PayoutSummary = ({
       className: 'border-green-400/30 bg-green-400/30 text-green-100',
     },
     {
-      label: 'Tips',
+      label: 'Tips (30d)',
       emoji: '🫙',
       key: 'tips',
       amount: tips === null ? '—' : formatZeny(getTipBalance(tips, currentUserId) ?? 0),
@@ -81,18 +110,7 @@ export const PayoutSummary = ({
           </div>
         ))}
       </div>
-      {data.payout.claimContact !== null && data.payout.claimContact !== undefined ? (
-        <p className="mt-3 text-xs text-slate-400">
-          {'Please ping '}
-          <a
-            href={`discord://-/users/${encodeURIComponent(data.payout.claimContact.id)}`}
-            className="text-sky-300 underline decoration-sky-400/60 underline-offset-2 hover:text-sky-200"
-          >
-            @{data.payout.claimContact.tag}
-          </a>
-          {' if you want to claim.'}
-        </p>
-      ) : null}
+      <PayoutContact contact={data.payout.claimContact} />
     </>
   );
 };

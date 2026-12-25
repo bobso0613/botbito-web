@@ -10,6 +10,7 @@ import { DropdownChevron } from './DropdownChevron';
 import Tooltip from './Tooltip';
 
 export interface GuildSelectorProps {
+  /** Discord guilds available to the authenticated user. */
   guilds: BotbitoGuild[];
 }
 
@@ -26,6 +27,57 @@ const GuildIcon = ({ guild }: { guild: BotbitoGuild }) =>
   );
 
 /**
+ * Provides navigation that retains the selected guild for other pages.
+ * @returns Callback that persists and navigates to the selected guild.
+ */
+const useGuildNavigation = () => {
+  const navigate = useNavigate();
+  return useCallback(
+    (guildId: string) => {
+      setSelectedGuildId(guildId);
+      void navigate(guildId ? `/guilds/${guildId}` : '/guilds');
+    },
+    [navigate]
+  );
+};
+
+/**
+ * Renders a prominent guild list for the dashboard selection page.
+ * @param props - Guild list options.
+ * @param props.guilds - Guilds available to the authenticated user.
+ * @returns Selectable Discord server cards.
+ */
+export const GuildSelectionList = ({ guilds }: GuildSelectorProps) => {
+  const selectGuild = useGuildNavigation();
+  if (guilds.length === 0) return null;
+
+  return (
+    <div
+      role="listbox"
+      aria-label="Available Discord servers"
+      className="mt-5 grid max-h-72 gap-2 overflow-y-auto px-1 py-1"
+    >
+      {guilds.map((guild) => (
+        <button
+          key={guild.id}
+          type="button"
+          role="option"
+          aria-selected={false}
+          className="header-color-glow flex w-full cursor-pointer items-center gap-3 rounded-lg border border-slate-700 bg-slate-950/80 px-4 py-3 text-left text-slate-200 transition-colors hover:border-indigo-400/50 hover:bg-slate-900"
+          onClick={() => selectGuild(guild.id)}
+        >
+          <GuildIcon guild={guild} />
+          <span className="min-w-0 flex-1 truncate font-semibold">{guild.name}</span>
+          <span aria-hidden="true" className="text-slate-500">
+            →
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+};
+
+/**
  * Selects the active Discord guild and persists it across public pages.
  * @param props - Guild selector options.
  * @param props.guilds - Guilds available to the authenticated user.
@@ -33,7 +85,7 @@ const GuildIcon = ({ guild }: { guild: BotbitoGuild }) =>
  */
 export const GuildSelector = ({ guilds }: GuildSelectorProps) => {
   const { guildId } = useParams();
-  const navigate = useNavigate();
+  const navigateToGuild = useGuildNavigation();
   const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const selectedGuildId = guildId ?? getSelectedGuildId();
@@ -46,9 +98,8 @@ export const GuildSelector = ({ guilds }: GuildSelectorProps) => {
   }, [guildId]);
 
   const selectGuild = (nextGuildId: string) => {
-    setSelectedGuildId(nextGuildId);
+    navigateToGuild(nextGuildId);
     setOpen(false);
-    void navigate(nextGuildId ? `/guilds/${nextGuildId}` : '/guilds');
   };
 
   return (

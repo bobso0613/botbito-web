@@ -1,3 +1,9 @@
+import { getDiscordUserDeepLink, getDiscordUserUrl, openDiscordLink } from '../utils/discord-links';
+
+const creatorId = '92073343238279168';
+const creatorUrl = getDiscordUserUrl(creatorId);
+const creatorDeepLink = getDiscordUserDeepLink(creatorId);
+
 /**
  * Site-wide footer displayed at the bottom of every page.
  *
@@ -27,7 +33,9 @@ const Footer = () => {
         <div className="text-right text-sm">
           Made by:{' '}
           <a
-            href="discord://-/users/92073343238279168"
+            href={creatorUrl}
+            data-discord-app-url={creatorDeepLink}
+            onClick={(event) => openDiscordLink(event, creatorDeepLink)}
             className="text-sky-300/70 underline decoration-sky-400/60 underline-offset-4 hover:text-sky-200"
           >
             bobito

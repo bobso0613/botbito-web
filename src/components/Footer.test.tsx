@@ -35,12 +35,13 @@ it('should display creator link', () => {
 it('should have correct href for creator', () => {
   const { getByText } = render(React.createElement(Footer));
   const link = getByText('bobito');
-  expect(link.getAttribute('href')).toBe('discord://-/users/92073343238279168');
+  expect(link.getAttribute('href')).toBe('https://discord.com/users/92073343238279168');
+  expect(link.getAttribute('data-discord-app-url')).toBe('discord://-/users/92073343238279168');
 });
 
 it('should not open Discord deep links in a new tab', () => {
   const { container } = render(React.createElement(Footer));
-  const link = container.querySelector('a[href^="discord:"]');
+  const link = container.querySelector('a[data-discord-app-url]');
   expect(link).not.toHaveAttribute('target');
   expect(link).not.toHaveAttribute('rel');
 });

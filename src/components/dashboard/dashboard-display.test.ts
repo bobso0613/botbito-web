@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   formatZeny,
-  getDiscordChannelUrl,
   getPendingShareTitle,
   getRelativeTime,
   getRunRoleLabel,
@@ -22,12 +21,6 @@ describe('dashboard display helpers', () => {
     expect(parseDashboardDate('')).toBeNull();
     expect(parseDashboardDate('  ')).toBeNull();
     expect(parseDashboardDate(-1)).toBeNull();
-  });
-
-  it('encodes Discord URL path segments', () => {
-    expect(getDiscordChannelUrl('guild/1', 'channel 1')).toBe(
-      'discord://-/channels/guild%2F1/channel%201'
-    );
   });
 
   it('formats future relative times as minutes, hours, and days', () => {

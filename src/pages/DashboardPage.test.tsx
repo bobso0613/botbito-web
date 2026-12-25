@@ -178,8 +178,10 @@ describe('DashboardPage feature availability', () => {
 describe('DashboardPage', () => {
   it('renders the guild-selection prompt', () => {
     renderPage('/guilds');
-    expect(screen.getByText('Choose a Discord server')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Choose a Discord server' })).toBeInTheDocument();
     expect(screen.getByText(/1 applicable server/)).toBeInTheDocument();
+    expect(screen.getByRole('listbox', { name: 'Available Discord servers' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Test Guild' })).toBeInTheDocument();
   });
 
   it('switches from the personal dashboard to the guild placeholder', () => {
@@ -201,6 +203,7 @@ describe('DashboardPage', () => {
     fireEvent.click(refresh);
 
     expect(getGuildDashboardPayouts).toHaveBeenCalledTimes(2);
+    expect(getGuildDashboardTips).toHaveBeenCalledTimes(2);
     expect(refresh.closest('section')?.querySelector('output')).not.toBeNull();
     expect(getGuildDashboardStats).toHaveBeenCalledTimes(1);
   });
@@ -326,7 +329,7 @@ describe('DashboardPage route and metadata content', () => {
 
     expect(await screen.findByRole('link', { name: 'Friday ET [🪜, 🔥]' })).toHaveAttribute(
       'href',
-      'discord://-/channels/guild-1/thread-1'
+      'https://discord.com/channels/guild-1/thread-1'
     );
     expect(await screen.findByText('Vendor: Bob')).toBeInTheDocument();
     expect(await screen.findByText('Playing as: High Priest (Cleric Name) ❓')).toBeInTheDocument();

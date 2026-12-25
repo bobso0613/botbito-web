@@ -29,6 +29,9 @@ describe('DashboardResource', () => {
     );
 
     expect(screen.getByLabelText('Loading dashboard section')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Loading dashboard section').querySelectorAll('.h-24')
+    ).toHaveLength(4);
     expect(screen.queryByText('1')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Refresh payout' })).toBeDisabled();
     rerender(

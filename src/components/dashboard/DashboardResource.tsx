@@ -11,9 +11,9 @@ const getSkeletonContent = (variant: DashboardSkeletonVariant): ReactElement => 
   if (variant === 'payout') {
     return (
       <div className="grid grid-cols-2 gap-3">
-        <div className={`col-span-2 h-24 ${skeletonBlockClass}`} />
-        <div className={`h-24 ${skeletonBlockClass}`} />
-        <div className={`h-24 ${skeletonBlockClass}`} />
+        {[0, 1, 2, 3].map((row) => (
+          <div key={row} className={`h-24 ${skeletonBlockClass}`} />
+        ))}
       </div>
     );
   }

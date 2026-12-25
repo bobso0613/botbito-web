@@ -5,10 +5,14 @@ import type {
   GuildDashboardUpcomingRuns,
 } from '../../types/api';
 import {
+  getDiscordChannelDeepLink,
+  getDiscordChannelUrl,
+  openDiscordLink,
+} from '../../utils/discord-links';
+import {
   dayBadgeFormatter,
   dayFormatter,
   formatZeny,
-  getDiscordChannelUrl,
   getPendingShareTitle,
   getRelativeTime,
   getRunRoleLabel,
@@ -38,6 +42,8 @@ const getRelativeTimeClassName = (isStartingSoon: boolean) =>
 const RunItem = ({ guildId, run, actionLabel }: RunItemProps) => {
   const date = parseDashboardDate(run.timestamp);
   const roleLabel = getRunRoleLabel(run);
+  const channelUrl = getDiscordChannelUrl(guildId, run.channelId);
+  const channelDeepLink = getDiscordChannelDeepLink(guildId, run.channelId);
   const startDifference = date === null ? null : date.getTime() - Date.now();
   const isStartingSoon =
     startDifference !== null && startDifference > 0 && startDifference < STARTING_SOON_THRESHOLD_MS;
@@ -86,7 +92,9 @@ const RunItem = ({ guildId, run, actionLabel }: RunItemProps) => {
         {run.channelId !== '' ? (
           <a
             className="shrink-0 self-start rounded-md border border-indigo-400/30 bg-indigo-400/10 px-3 py-2 text-xs font-bold text-indigo-200 hover:bg-indigo-400/20"
-            href={getDiscordChannelUrl(guildId, run.channelId)}
+            href={channelUrl}
+            data-discord-app-url={channelDeepLink}
+            onClick={(event) => openDiscordLink(event, channelDeepLink)}
             aria-label={`Open ${run.title} in Discord`}
           >
             {actionLabel}
@@ -183,16 +191,26 @@ export const PendingShares = ({
       {data.pendingShares.map((share) => {
         const date = parseDashboardDate(share.timestamp);
         const title = getPendingShareTitle(share);
+        const threadId = share.threadId;
+        const threadLinks =
+          threadId !== null && threadId !== undefined && threadId !== ''
+            ? {
+                appUrl: getDiscordChannelDeepLink(guildId, threadId),
+                webUrl: getDiscordChannelUrl(guildId, threadId),
+              }
+            : null;
         return (
           <li
             key={share.id}
             className="flex items-center justify-between gap-4 rounded-md border border-white/10 bg-white/10 p-3"
           >
             <div className="min-w-0">
-              {share.threadId !== null && share.threadId !== undefined && share.threadId !== '' ? (
+              {threadLinks !== null ? (
                 <a
                   className="truncate font-medium text-sky-300 underline decoration-sky-400/60 underline-offset-2 hover:text-sky-200"
-                  href={getDiscordChannelUrl(guildId, share.threadId)}
+                  href={threadLinks.webUrl}
+                  data-discord-app-url={threadLinks.appUrl}
+                  onClick={(event) => openDiscordLink(event, threadLinks.appUrl)}
                 >
                   {title}
                 </a>

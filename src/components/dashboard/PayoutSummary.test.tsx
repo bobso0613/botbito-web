@@ -57,6 +57,7 @@ describe('PayoutSummary', () => {
     expect(screen.getByText('3 z')).toBeInTheDocument();
     expect(screen.getByText('15 z')).toBeInTheDocument();
     expect(screen.getByText('🫙')).toBeInTheDocument();
+    expect(screen.getByText('Tips (30d)')).toBeInTheDocument();
   });
 
   it('links the configured payout contact', () => {
@@ -64,6 +65,10 @@ describe('PayoutSummary', () => {
 
     expect(screen.getByRole('link', { name: '@payout-contact' })).toHaveAttribute(
       'href',
+      'https://discord.com/users/contact-1'
+    );
+    expect(screen.getByRole('link', { name: '@payout-contact' })).toHaveAttribute(
+      'data-discord-app-url',
       'discord://-/users/contact-1'
     );
   });

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
-import { GuildSelector } from './GuildSelector';
+import { GuildSelectionList, GuildSelector } from './GuildSelector';
 
 describe('GuildSelector', () => {
   it('uses server wording and shows full server names in tooltips', async () => {
@@ -47,5 +47,49 @@ describe('GuildSelector', () => {
 
     await user.hover(option);
     expect(screen.getAllByText('A Discord server with a very long name')).toHaveLength(3);
+  });
+
+  it('keeps the navbar selector synchronized with an inline server selection', async () => {
+    const user = userEvent.setup();
+    const guilds = [
+      {
+        id: 'guild-1',
+        name: 'First server',
+        iconUrl: null,
+        isPayoutEnabled: true,
+        isSignupEnabled: true,
+        permissions: { administrator: false, manageGuild: false },
+      },
+      {
+        id: 'guild-2',
+        name: 'Second server',
+        iconUrl: null,
+        isPayoutEnabled: true,
+        isSignupEnabled: true,
+        permissions: { administrator: false, manageGuild: false },
+      },
+    ];
+    const selectorContent = (
+      <>
+        <GuildSelector guilds={guilds} />
+        <GuildSelectionList guilds={guilds} />
+      </>
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/guilds']}>
+        <Routes>
+          <Route path="/guilds" element={selectorContent} />
+          <Route path="/guilds/:guildId" element={selectorContent} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await user.click(screen.getByRole('option', { name: 'Second server' }));
+
+    expect(screen.getByRole('button', { name: 'Select Discord server' })).toHaveTextContent(
+      'Second server'
+    );
+    expect(window.sessionStorage.getItem('botbito.selected-guild')).toBe('guild-2');
   });
 });
