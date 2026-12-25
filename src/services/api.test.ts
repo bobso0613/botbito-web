@@ -3,12 +3,17 @@ import { afterEach, expect, it, vi } from 'vitest';
 import {
   getCommands,
   getCurrentUser,
+  getGuildDashboardAvailableRuns,
+  getGuildDashboardCooldowns,
   getGuildDashboardExports,
   getGuildDashboardPayouts,
+  getGuildDashboardPendingShares,
   getGuildDashboardSettings,
   getGuildDashboardSignups,
   getGuildDashboardStats,
   getGuildDashboardSummary,
+  getGuildDashboardTips,
+  getGuildDashboardUpcomingRuns,
   getGuilds,
   submitExportAction,
   submitPayoutRelease,
@@ -70,6 +75,11 @@ it('loads encoded dashboard sections independently', async () => {
   await getGuildDashboardExports('guild/one');
   await getGuildDashboardStats('guild/one');
   await getGuildDashboardSettings('guild/one');
+  await getGuildDashboardUpcomingRuns('guild/one');
+  await getGuildDashboardPendingShares('guild/one');
+  await getGuildDashboardAvailableRuns('guild/one');
+  await getGuildDashboardCooldowns('guild/one');
+  await getGuildDashboardTips('guild/one');
 
   const paths = fetchMock.mock.calls.map(([url]) => String(url));
   expect(paths).toEqual([
@@ -79,6 +89,11 @@ it('loads encoded dashboard sections independently', async () => {
     `${apiOrigin}/api/guilds/guild%2Fone/dashboard/exports`,
     `${apiOrigin}/api/guilds/guild%2Fone/dashboard/stats`,
     `${apiOrigin}/api/guilds/guild%2Fone/dashboard/settings`,
+    `${apiOrigin}/api/guilds/guild%2Fone/dashboard/upcoming-runs`,
+    `${apiOrigin}/api/guilds/guild%2Fone/dashboard/pending-shares`,
+    `${apiOrigin}/api/guilds/guild%2Fone/dashboard/available-runs`,
+    `${apiOrigin}/api/guilds/guild%2Fone/dashboard/cooldowns`,
+    `${apiOrigin}/api/guilds/guild%2Fone/dashboard/tips`,
   ]);
 });
 

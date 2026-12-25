@@ -30,10 +30,10 @@ export const DashboardLayout = () => {
 
         <div
           ref={scrollContainerRef}
-          className="relative h-full w-full flex-1 overflow-auto px-3 pt-4 md:px-8"
+          className="relative h-full w-full flex-1 overflow-auto px-1 pt-2 sm:px-3 lg:px-5"
         >
-          <div className="overflow-hidden rounded-lg">
-            <main className="bg-gray-950/60 p-3 md:p-5">
+          <div className="w-full">
+            <main className="w-full rounded-md bg-gray-950/60 p-1 sm:p-2">
               <Outlet />
             </main>
             <Footer />

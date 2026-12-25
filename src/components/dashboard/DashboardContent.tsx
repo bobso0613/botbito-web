@@ -1,55 +1,181 @@
+import { useState } from 'react';
+
 import type { DashboardSectionState } from '../../hooks/useDashboardSection';
 import type {
   BotbitoGuild,
-  GuildDashboardExports,
+  GuildDashboardAvailableRuns,
+  GuildDashboardCooldowns,
   GuildDashboardPayouts,
-  GuildDashboardSettings,
-  GuildDashboardSignups,
+  GuildDashboardPendingShares,
   GuildDashboardStats,
-  GuildDashboardSummary,
+  GuildDashboardTips,
+  GuildDashboardUpcomingRuns,
 } from '../../types/api';
+import { DashboardResource } from './DashboardResource';
+import { Cooldowns, getCooldownTitle, PersonalStats, TipHistory } from './MemberSections';
+import { PayoutSummary } from './PayoutSummary';
+import { AvailableRuns, PendingShares, UpcomingRuns } from './RunSections';
 
 export interface DashboardContentProps {
-  /** Selected authenticated guild. */
   guild: BotbitoGuild;
-  /** Current user's display name retained for the future dashboard header. */
   userDisplayName?: string;
-  /** Current user's Discord identifier retained for future mutations. */
-  userId?: string;
-  /** Guild summary request state. */
-  summary: DashboardSectionState<GuildDashboardSummary>;
-  /** Payout request state. */
   payouts: DashboardSectionState<GuildDashboardPayouts>;
-  /** Signup request state. */
-  signups: DashboardSectionState<GuildDashboardSignups>;
-  /** Export request state. */
-  exports: DashboardSectionState<GuildDashboardExports>;
-  /** Statistics request state. */
+  upcomingRuns: DashboardSectionState<GuildDashboardUpcomingRuns>;
+  pendingShares: DashboardSectionState<GuildDashboardPendingShares>;
+  availableRuns: DashboardSectionState<GuildDashboardAvailableRuns>;
   stats: DashboardSectionState<GuildDashboardStats>;
-  /** Guild settings request state. */
-  settings: DashboardSectionState<GuildDashboardSettings>;
-  /** Reload callback reserved for unauthorized mutations. */
-  onUnauthorized: () => void;
+  cooldowns: DashboardSectionState<GuildDashboardCooldowns>;
+  tips: DashboardSectionState<GuildDashboardTips>;
 }
 
-/**
- * Placeholder for the upcoming dashboard redesign.
- *
- * The prop contract is intentionally retained so the existing API-backed
- * section types continue to compile and remain available during the overhaul.
- * @param props - Existing dashboard data and guild context.
- * @param props.guild - Selected guild.
- * @returns Coming-soon dashboard placeholder.
- */
-export const DashboardContent = ({ guild }: DashboardContentProps) => (
-  <section className="mx-auto flex min-h-72 max-w-2xl flex-col items-center justify-center p-8 text-center">
-    <p className="text-sm font-semibold text-indigo-300">Guild dashboard</p>
-    <h1 className="mt-1 text-3xl font-bold text-slate-100">{guild.name}</h1>
-    <div className="mt-6 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-4 py-1.5 text-sm font-medium text-indigo-200">
-      Coming soon
-    </div>
-    <p className="mt-4 max-w-md text-slate-400">
-      A redesigned Botbito dashboard is being prepared.
-    </p>
-  </section>
+type PersonalDashboardProps = Omit<DashboardContentProps, 'userDisplayName'>;
+
+const PayoutDashboardResource = ({
+  state,
+}: {
+  state: DashboardSectionState<GuildDashboardPayouts>;
+}) => (
+  <DashboardResource title="💸Payout" refreshLabel="payout" skeletonVariant="payout" state={state}>
+    {(data) => <PayoutSummary data={data} />}
+  </DashboardResource>
 );
+
+const PersonalDashboard = ({
+  guild,
+  payouts,
+  upcomingRuns,
+  pendingShares,
+  availableRuns,
+  stats,
+  cooldowns,
+  tips,
+}: PersonalDashboardProps) => (
+  <div className="grid w-full items-start gap-x-8 gap-y-4 lg:grid-cols-2">
+    {guild.isPayoutEnabled ? <PayoutDashboardResource state={payouts} /> : null}
+    {guild.isSignupEnabled ? (
+      <DashboardResource
+        title="📅 Your upcoming runs"
+        refreshLabel="upcoming runs"
+        skeletonVariant="list"
+        state={upcomingRuns}
+      >
+        {(data) => <UpcomingRuns guildId={guild.id} data={data} />}
+      </DashboardResource>
+    ) : null}
+    {guild.isPayoutEnabled ? (
+      <DashboardResource
+        title="🛒 Currently Vending"
+        refreshLabel="currently vending"
+        skeletonVariant="list"
+        state={pendingShares}
+      >
+        {(data) => <PendingShares guildId={guild.id} data={data} />}
+      </DashboardResource>
+    ) : null}
+    {guild.isSignupEnabled ? (
+      <DashboardResource
+        title={`📋 ${guild.name}'s open runs`}
+        refreshLabel="open runs"
+        skeletonVariant="list"
+        state={availableRuns}
+      >
+        {(data) => <AvailableRuns guildId={guild.id} data={data} />}
+      </DashboardResource>
+    ) : null}
+    {guild.isPayoutEnabled ? (
+      <DashboardResource
+        title="🫙 Tips Given/Received"
+        refreshLabel="tips given and received"
+        skeletonVariant="stats"
+        state={tips}
+      >
+        {(data) => <TipHistory data={data} />}
+      </DashboardResource>
+    ) : null}
+    {guild.isSignupEnabled ? (
+      <DashboardResource
+        title={getCooldownTitle(cooldowns.data)}
+        refreshLabel="cooldowns"
+        skeletonVariant="cooldowns"
+        state={cooldowns}
+      >
+        {(data) => <Cooldowns data={data} />}
+      </DashboardResource>
+    ) : null}
+    {guild.isPayoutEnabled ? (
+      <DashboardResource
+        title="📊 Your stats"
+        refreshLabel="personal stats"
+        skeletonVariant="stats"
+        state={stats}
+      >
+        {(data) => <PersonalStats data={data} />}
+      </DashboardResource>
+    ) : null}
+  </div>
+);
+
+/**
+ * Renders the member dashboard with independently loaded command-equivalent sections.
+ * @param props - Guild context and per-section request states.
+ * @returns Responsive member and placeholder guild dashboards.
+ */
+export const DashboardContent = (props: DashboardContentProps) => {
+  const [activeTab, setActiveTab] = useState<'personal' | 'guild'>('personal');
+  const { guild, userDisplayName, ...personalProps } = props;
+
+  return (
+    <div className="w-full">
+      <section className="px-5 py-4 sm:px-7 sm:py-5">
+        <p className="text-sm font-semibold text-indigo-300">{guild.name}</p>
+        <h1 className="mt-2 text-3xl font-black tracking-tight text-white sm:text-4xl">
+          Hi, {userDisplayName ?? 'adventurer'}! 🙂
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
+          Your runs, shares, stats, and cooldowns at a glance.
+        </p>
+      </section>
+
+      <div
+        className="mb-3 border-b border-slate-700 px-3"
+        role="tablist"
+        aria-label="Dashboard view"
+      >
+        {(['personal', 'guild'] as const).map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            id={`${tab}-dashboard-tab`}
+            aria-controls={`${tab}-dashboard-panel`}
+            aria-selected={activeTab === tab}
+            className={`mr-6 border-b-2 px-1 py-2 text-sm font-semibold capitalize transition-colors ${
+              activeTab === tab
+                ? 'border-blue-400 text-white'
+                : 'border-transparent text-slate-400 hover:text-slate-200'
+            }`}
+            onClick={() => setActiveTab(tab)}
+          >
+            {tab === 'personal' ? 'Personal' : 'Guild'}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'personal' ? (
+        <div id="personal-dashboard-panel" role="tabpanel" aria-labelledby="personal-dashboard-tab">
+          <PersonalDashboard guild={guild} {...personalProps} />
+        </div>
+      ) : (
+        <section
+          id="guild-dashboard-panel"
+          role="tabpanel"
+          aria-labelledby="guild-dashboard-tab"
+          className="py-20 text-center"
+        >
+          <p className="text-lg font-semibold text-slate-300">Guild dashboard</p>
+          <p className="mt-2 text-sm text-slate-500">Coming soon.</p>
+        </section>
+      )}
+    </div>
+  );
+};
