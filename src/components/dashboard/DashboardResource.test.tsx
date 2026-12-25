@@ -1,0 +1,65 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import type { DashboardSectionState } from '../../hooks/useDashboardSection';
+import { DashboardResource } from './DashboardResource';
+
+const section = <T,>(state: Partial<DashboardSectionState<T>>): DashboardSectionState<T> => ({
+  data: null,
+  error: null,
+  errorStatus: null,
+  guildId: 'guild-1',
+  loading: false,
+  reload: vi.fn(),
+  ...state,
+});
+
+describe('DashboardResource', () => {
+  it('shows a matching skeleton while reloading and invokes only its retry callback', () => {
+    const reload = vi.fn();
+    const { rerender } = render(
+      <DashboardResource
+        title="Payout"
+        refreshLabel="payout"
+        skeletonVariant="payout"
+        state={section({ data: { amount: 1 }, loading: true, reload })}
+      >
+        {(data) => <p>{data.amount}</p>}
+      </DashboardResource>
+    );
+
+    expect(screen.getByLabelText('Loading dashboard section')).toBeInTheDocument();
+    expect(screen.queryByText('1')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Refresh payout' })).toBeDisabled();
+    rerender(
+      <DashboardResource
+        title="Payout"
+        refreshLabel="payout"
+        skeletonVariant="payout"
+        state={section({ data: { amount: 1 }, loading: false, reload })}
+      >
+        {(data) => <p>{data.amount}</p>}
+      </DashboardResource>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh payout' }));
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders data and exposes a section-specific refresh error', () => {
+    const reload = vi.fn();
+    render(
+      <DashboardResource
+        title="Stats"
+        refreshLabel="stats"
+        skeletonVariant="stats"
+        state={section({ data: { name: 'Test' }, error: 'Refresh failed', reload })}
+      >
+        {(data) => <p>{data.name}</p>}
+      </DashboardResource>
+    );
+
+    expect(screen.getByText('Test')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Refresh failed. Retry'));
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+});

@@ -5,12 +5,13 @@ import { DashboardContent } from '../components/dashboard/DashboardContent';
 import { useAuth } from '../hooks/useAuth';
 import { useDashboardSection } from '../hooks/useDashboardSection';
 import {
-  getGuildDashboardExports,
+  getGuildDashboardAvailableRuns,
+  getGuildDashboardCooldowns,
   getGuildDashboardPayouts,
-  getGuildDashboardSettings,
-  getGuildDashboardSignups,
+  getGuildDashboardPendingShares,
   getGuildDashboardStats,
-  getGuildDashboardSummary,
+  getGuildDashboardTips,
+  getGuildDashboardUpcomingRuns,
 } from '../services/api';
 
 export interface DashboardPageProps {
@@ -27,10 +28,9 @@ const getGuildAvailabilityMessage = (count: number): string => {
 /**
  * Displays Botbito data for the guild selected by the route.
  *
- * The placeholder retains the dashboard section hook and prop contracts for the
- * upcoming redesign without issuing the API requests until content consumes them.
- * The page does not render settings or mutation controls until the authenticated
- * guild list confirms that the requested server is available.
+ * Each visible dashboard section starts its own request after the authenticated
+ * guild list confirms that the route is available. A slow section therefore
+ * does not block the other cards or the account greeting.
  * @param props - Route-view options.
  * @param props.requiresGuildSelection - Forces the guild-selection state when `true`.
  * @returns Guild selection, loading, error, or populated dashboard content.
@@ -42,16 +42,23 @@ export const DashboardPage = ({ requiresGuildSelection = false }: DashboardPageP
     () => guilds.find((guild) => guild.id === guildId),
     [guilds, guildId]
   );
-  const requestGuildId: string | undefined = undefined;
-  const summary = useDashboardSection(requestGuildId, getGuildDashboardSummary);
+  const requestGuildId = selectedGuild ? guildId : undefined;
   const payouts = useDashboardSection(requestGuildId, getGuildDashboardPayouts);
-  const signups = useDashboardSection(requestGuildId, getGuildDashboardSignups);
-  const exports = useDashboardSection(requestGuildId, getGuildDashboardExports);
+  const upcomingRuns = useDashboardSection(requestGuildId, getGuildDashboardUpcomingRuns);
+  const pendingShares = useDashboardSection(requestGuildId, getGuildDashboardPendingShares);
+  const availableRuns = useDashboardSection(requestGuildId, getGuildDashboardAvailableRuns);
   const stats = useDashboardSection(requestGuildId, getGuildDashboardStats);
-  const settings = useDashboardSection(requestGuildId, getGuildDashboardSettings);
-  const hasUnauthorizedSection = [summary, payouts, signups, exports, stats, settings].some(
-    (section) => section.errorStatus === 401
-  );
+  const cooldowns = useDashboardSection(requestGuildId, getGuildDashboardCooldowns);
+  const tips = useDashboardSection(requestGuildId, getGuildDashboardTips);
+  const hasUnauthorizedSection = [
+    payouts,
+    upcomingRuns,
+    pendingShares,
+    availableRuns,
+    stats,
+    cooldowns,
+    tips,
+  ].some((section) => section.errorStatus === 401);
 
   useEffect(() => {
     if (hasUnauthorizedSection) void reload();
@@ -81,14 +88,13 @@ export const DashboardPage = ({ requiresGuildSelection = false }: DashboardPageP
     <DashboardContent
       guild={selectedGuild}
       userDisplayName={user?.displayName}
-      userId={user?.id}
-      summary={summary}
       payouts={payouts}
-      signups={signups}
-      exports={exports}
+      upcomingRuns={upcomingRuns}
+      pendingShares={pendingShares}
+      availableRuns={availableRuns}
       stats={stats}
-      settings={settings}
-      onUnauthorized={() => void reload()}
+      cooldowns={cooldowns}
+      tips={tips}
     />
   );
 };

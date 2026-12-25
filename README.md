@@ -13,8 +13,10 @@ OAuth through the companion `web-api` runtime in
 - Authenticated guild and user menus with persistent guild selection.
 - Responsive shared header, footer, background treatment, legal navigation,
   virtualized tables, and scroll-to-top controls.
-- Dashboard placeholder for the upcoming redesign. Existing authenticated API
-  loaders and mutation service contracts remain in place for that work.
+- Authenticated member dashboard for payout balances, upcoming and available
+  runs, pending share details, tip history, personal stats, and cooldowns.
+- Dashboard sections use independent requests so one slow or failed command
+  source never blocks the other cards.
 - Uses secure, credentialed API requests and responsive Tailwind styling.
 
 ## Development
@@ -118,6 +120,11 @@ The web client expects:
 - `GET /api/guilds/:guildId/dashboard/exports`
 - `GET /api/guilds/:guildId/dashboard/stats`
 - `GET /api/guilds/:guildId/dashboard/settings`
+- `GET /api/guilds/:guildId/dashboard/upcoming-runs`
+- `GET /api/guilds/:guildId/dashboard/pending-shares`
+- `GET /api/guilds/:guildId/dashboard/available-runs`
+- `GET /api/guilds/:guildId/dashboard/cooldowns`
+- `GET /api/guilds/:guildId/dashboard/tips`
 - `GET /auth/discord`
 - `GET /auth/logout`
 

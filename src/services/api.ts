@@ -2,12 +2,17 @@ import type {
   BotbitoGuild,
   BotCommandCategory,
   DiscordUser,
+  GuildDashboardAvailableRuns,
+  GuildDashboardCooldowns,
   GuildDashboardExports,
   GuildDashboardPayouts,
+  GuildDashboardPendingShares,
   GuildDashboardSettings,
   GuildDashboardSignups,
   GuildDashboardStats,
   GuildDashboardSummary,
+  GuildDashboardTips,
+  GuildDashboardUpcomingRuns,
   OperationResult,
 } from '../types/api';
 
@@ -251,6 +256,46 @@ export const getGuildDashboardStats = (guildId: string) =>
  */
 export const getGuildDashboardSettings = (guildId: string) =>
   request<GuildDashboardSettings>(dashboardPath(guildId, 'settings'));
+
+/**
+ * Loads future runs the authenticated member has signed up for.
+ * @param guildId - Discord guild identifier.
+ * @returns Personal upcoming run section data.
+ */
+export const getGuildDashboardUpcomingRuns = (guildId: string) =>
+  request<GuildDashboardUpcomingRuns>(dashboardPath(guildId, 'upcoming-runs'));
+
+/**
+ * Loads the run-by-run pending payout breakdown for the authenticated member.
+ * @param guildId - Discord guild identifier.
+ * @returns Pending-share section data.
+ */
+export const getGuildDashboardPendingShares = (guildId: string) =>
+  request<GuildDashboardPendingShares>(dashboardPath(guildId, 'pending-shares'));
+
+/**
+ * Loads active future guild runs for which the authenticated member has no signup.
+ * @param guildId - Discord guild identifier.
+ * @returns Available-run section data.
+ */
+export const getGuildDashboardAvailableRuns = (guildId: string) =>
+  request<GuildDashboardAvailableRuns>(dashboardPath(guildId, 'available-runs'));
+
+/**
+ * Loads the authenticated member's cooldown counters and reset window.
+ * @param guildId - Discord guild identifier.
+ * @returns Personal cooldown section data.
+ */
+export const getGuildDashboardCooldowns = (guildId: string) =>
+  request<GuildDashboardCooldowns>(dashboardPath(guildId, 'cooldowns'));
+
+/**
+ * Loads confirmed tips sent or received by the authenticated member.
+ * @param guildId - Discord guild identifier.
+ * @returns Personal tip-history section data.
+ */
+export const getGuildDashboardTips = (guildId: string) =>
+  request<GuildDashboardTips>(dashboardPath(guildId, 'tips'));
 
 /**
  * Submits an action for a signup sheet.
