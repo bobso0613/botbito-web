@@ -11,9 +11,9 @@ const getSkeletonContent = (variant: DashboardSkeletonVariant): ReactElement => 
   if (variant === 'payout') {
     return (
       <div className="grid grid-cols-2 gap-3">
-        <div className={`col-span-2 h-24 ${skeletonBlockClass}`} />
-        <div className={`h-24 ${skeletonBlockClass}`} />
-        <div className={`h-24 ${skeletonBlockClass}`} />
+        {[0, 1, 2, 3].map((row) => (
+          <div key={row} className={`h-24 ${skeletonBlockClass}`} />
+        ))}
       </div>
     );
   }
@@ -49,6 +49,7 @@ export interface DashboardResourceProps<T> {
   refreshLabel: string;
   skeletonVariant: DashboardSkeletonVariant;
   state: DashboardSectionState<T>;
+  className?: string;
   children: (data: T) => ReactElement;
 }
 
@@ -59,6 +60,7 @@ export interface DashboardResourceProps<T> {
  * @param props.refreshLabel - Accessible refresh-action description.
  * @param props.skeletonVariant - Loading layout matching the section content.
  * @param props.state - Independent request state and retry callback.
+ * @param props.className - Optional layout classes applied to the section.
  * @param props.children - Renderer for a successful section response.
  * @returns A title and independently refreshable dashboard section.
  */
@@ -67,6 +69,7 @@ export const DashboardResource = <T,>({
   refreshLabel,
   skeletonVariant,
   state,
+  className = '',
   children,
 }: DashboardResourceProps<T>): ReactElement => {
   let content: ReactElement;
@@ -96,7 +99,7 @@ export const DashboardResource = <T,>({
   }
 
   return (
-    <section className="min-w-0 rounded-md">
+    <section className={`min-w-0 rounded-md ${className}`}>
       <header className="px-3 pt-2.5 sm:px-4">
         <div className="flex items-center justify-between gap-3 border-b border-white/5 pb-2.5">
           <h2 className="min-w-0 text-sm font-semibold text-slate-300">{title}</h2>

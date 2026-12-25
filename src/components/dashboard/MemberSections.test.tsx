@@ -10,8 +10,9 @@ describe('MemberSections', () => {
         data={{
           stats: {
             personal: [
-              { name: 'Zulu', amount: 2, joinedRuns: 1, totalRuns: 1 },
+              { name: 'Zulu', amount: -2, joinedRuns: 1, totalRuns: 1 },
               { name: 'Alpha', amount: 1, joinedRuns: 1, totalRuns: 1 },
+              { name: 'Neutral', amount: 0, joinedRuns: 0, totalRuns: 1 },
             ],
             guild: [],
           },
@@ -21,8 +22,12 @@ describe('MemberSections', () => {
 
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       expect.stringContaining('Alpha'),
+      expect.stringContaining('Neutral'),
       expect.stringContaining('Zulu'),
     ]);
+    expect(screen.getByText('1 z')).toHaveClass('text-emerald-300');
+    expect(screen.getByText('-2 z')).toHaveClass('text-red-300');
+    expect(screen.getByText('0 z')).toHaveClass('text-slate-300');
   });
 
   it('pluralizes cooldown attempt counts', () => {
@@ -54,10 +59,13 @@ describe('MemberSections', () => {
     expect(screen.getByText('0 of 1 attempt')).toBeInTheDocument();
     expect(screen.getByText('1 run')).toBeInTheDocument();
   });
+});
 
+describe('TipHistory', () => {
   it('paginates tips and exposes full dates in tooltips', () => {
     render(
       <TipHistory
+        currentUserId="from"
         data={{
           tips: Array.from({ length: 16 }, (_, index) => ({
             id: `tip-${index}`,
@@ -76,25 +84,45 @@ describe('MemberSections', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
   });
-});
 
-it('moves back from the clamped tip page after refreshed data shrinks', () => {
-  const tips = Array.from({ length: 31 }, (_, index) => ({
-    id: `tip-${index}`,
-    from: { id: 'from', displayName: `Alice ${index + 1}`, discordTag: 'alice' },
-    to: { id: 'to', displayName: 'Bob', discordTag: 'bob' },
-    amount: index + 1,
-    timestamp: Date.UTC(2026, 0, 31 - index),
-  }));
-  const { rerender } = render(<TipHistory data={{ tips }} />);
+  it('uses red styling for sent tip amounts', () => {
+    render(
+      <TipHistory
+        currentUserId="alice"
+        data={{
+          tips: [
+            {
+              id: 'tip-sent',
+              from: { id: 'alice', displayName: 'Alice', discordTag: 'alice' },
+              to: { id: 'bob', displayName: 'Bob', discordTag: 'bob' },
+              amount: 25,
+              timestamp: Date.now(),
+            },
+          ],
+        }}
+      />
+    );
 
-  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-  expect(screen.getByText('Page 3 of 3')).toBeInTheDocument();
+    expect(screen.getByText('-25 z')).toHaveClass('text-red-300');
+  });
+  it('moves back from the clamped tip page after refreshed data shrinks', () => {
+    const tips = Array.from({ length: 31 }, (_, index) => ({
+      id: `tip-${index}`,
+      from: { id: 'from', displayName: `Alice ${index + 1}`, discordTag: 'alice' },
+      to: { id: 'to', displayName: 'Bob', discordTag: 'bob' },
+      amount: index + 1,
+      timestamp: Date.UTC(2026, 0, 31 - index),
+    }));
+    const { rerender } = render(<TipHistory currentUserId="to" data={{ tips }} />);
 
-  rerender(<TipHistory data={{ tips: tips.slice(0, 16) }} />);
-  expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('Page 3 of 3')).toBeInTheDocument();
 
-  expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+    rerender(<TipHistory currentUserId="to" data={{ tips: tips.slice(0, 16) }} />);
+    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+
+    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+  });
 });
