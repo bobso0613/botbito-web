@@ -37,7 +37,12 @@ same-origin Vite proxy:
 VITE_API_BASE_URL=
 VITE_APP_BASE_PATH=/
 VITE_DEV_API_PROXY_TARGET=https://localhost:3001
+VITE_MOCK_AVAILABLE_RUNS=false
 ```
+
+Set `VITE_MOCK_AVAILABLE_RUNS=true` in a development env file to bypass only
+the available-runs API request and render 25 future mock runs. Mocking is
+always disabled for production builds.
 
 For a subdirectory deployment, set `VITE_APP_BASE_PATH` to the public path with
 a trailing slash, for example `/botbito-web/`. Set `VITE_API_BASE_URL` to the

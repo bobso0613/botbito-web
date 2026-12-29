@@ -10,20 +10,42 @@ export interface CategorizedCommand {
   command: BotCommand;
 }
 
+const DESCRIPTION_PUNCTUATION = new Set(['.', ';', ',', ':']);
+
+/**
+ * Removes whitespace immediately before supported description punctuation.
+ * @param value - Description text to normalize.
+ * @returns Text with punctuation spacing normalized linearly.
+ */
+const normalizePunctuationSpacing = (value: string): string => {
+  const normalized: string[] = [];
+  let pendingWhitespace = '';
+
+  for (const character of value) {
+    if (character.trim() === '') {
+      pendingWhitespace += character;
+      continue;
+    }
+    if (!DESCRIPTION_PUNCTUATION.has(character)) normalized.push(pendingWhitespace);
+    pendingWhitespace = '';
+    normalized.push(character);
+  }
+
+  normalized.push(pendingWhitespace);
+  return normalized.join('');
+};
+
 /**
  * Removes permission annotations that are redundant in the web audience tabs.
  * @param command - Command returned by the bot web API.
  * @returns Web-facing summary or description.
  */
 export const getCommandDescription = (command: BotCommand): string =>
-  (command.summary ?? command.description)
-    .replaceAll('(Administrator only)', '')
-    .replaceAll('(organizer only)', '')
-    .replaceAll(' .', '.')
-    .replaceAll(' ;', ';')
-    .replaceAll(' ,', ',')
-    .replaceAll(' :', ':')
-    .trim();
+  normalizePunctuationSpacing(
+    (command.summary ?? command.description)
+      .replaceAll('(Administrator only)', '')
+      .replaceAll('(organizer only)', '')
+  ).trim();
 
 /**
  * Checks command names, descriptions, and parameters against a search query.

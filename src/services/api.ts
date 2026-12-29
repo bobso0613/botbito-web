@@ -15,8 +15,11 @@ import type {
   GuildDashboardUpcomingRuns,
   OperationResult,
 } from '../types/api';
+import { getMockAvailableRuns } from './mock-api';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
+const SHOULD_MOCK_AVAILABLE_RUNS =
+  import.meta.env.DEV && import.meta.env.VITE_MOCK_AVAILABLE_RUNS === 'true';
 const operationKeys = new Map<string, string>();
 const readableApiErrors = new Map<string, string>([
   ['ADMINISTRATOR_REQUIRED', 'Administrator permission is required for this action.'],
@@ -278,8 +281,12 @@ export const getGuildDashboardPendingShares = (guildId: string) =>
  * @param guildId - Discord guild identifier.
  * @returns Available-run section data.
  */
-export const getGuildDashboardAvailableRuns = (guildId: string) =>
-  request<GuildDashboardAvailableRuns>(dashboardPath(guildId, 'available-runs'));
+export const getGuildDashboardAvailableRuns = (
+  guildId: string
+): Promise<GuildDashboardAvailableRuns> =>
+  SHOULD_MOCK_AVAILABLE_RUNS
+    ? Promise.resolve(getMockAvailableRuns())
+    : request<GuildDashboardAvailableRuns>(dashboardPath(guildId, 'available-runs'));
 
 /**
  * Loads the authenticated member's cooldown counters and reset window.

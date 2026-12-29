@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 
 import { DashboardContent } from '../components/dashboard/DashboardContent';
+import { GuildSelectionList } from '../components/GuildSelector';
 import { useAuth } from '../hooks/useAuth';
 import { useDashboardSection } from '../hooks/useDashboardSection';
 import {
@@ -73,6 +74,7 @@ export const DashboardPage = ({ requiresGuildSelection = false }: DashboardPageP
           Only servers where Botbito is installed and you are a member appear in the selector.
         </p>
         <p className="mt-6 text-sm text-slate-500">{getGuildAvailabilityMessage(guilds.length)}</p>
+        <GuildSelectionList guilds={guilds} />
       </section>
     );
   }
@@ -89,6 +91,7 @@ export const DashboardPage = ({ requiresGuildSelection = false }: DashboardPageP
     <DashboardContent
       guild={selectedGuild}
       userDisplayName={user?.displayName}
+      userId={user?.id}
       payouts={payouts}
       upcomingRuns={upcomingRuns}
       pendingShares={pendingShares}

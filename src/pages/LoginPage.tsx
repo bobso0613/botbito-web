@@ -1,6 +1,11 @@
 import Header from '../components/Header';
 import { LEGAL_ROUTES, PUBLIC_LEGAL_ROUTES } from '../constants';
 import { loginUrl } from '../services/api';
+import { getDiscordUserDeepLink, getDiscordUserUrl, openDiscordLink } from '../utils/discord-links';
+
+const creatorId = '92073343238279168';
+const creatorUrl = getDiscordUserUrl(creatorId);
+const creatorDeepLink = getDiscordUserDeepLink(creatorId);
 
 /**
  * Presents the Discord OAuth entry point for unauthenticated visitors.
@@ -18,7 +23,7 @@ export const LoginPage = () => (
           src={`${import.meta.env.BASE_URL}botbitoicon.png`}
           alt=""
           loading="lazy"
-          className="mx-auto mb-5 h-[200px] w-[200px] rounded-2xl object-cover"
+          className="mx-auto mb-5 h-50 w-50 rounded-2xl object-cover"
         />
         <h1 className="text-3xl font-bold text-white">Botbito Dashboard</h1>
         <p className="mt-3 text-slate-400">
@@ -55,9 +60,9 @@ export const LoginPage = () => (
         <p className="mt-3 text-xs text-slate-500">
           Made by:{' '}
           <a
-            href="https://discord.com/users/92073343238279168"
-            target="_blank"
-            rel="noreferrer"
+            href={creatorUrl}
+            data-discord-app-url={creatorDeepLink}
+            onClick={(event) => openDiscordLink(event, creatorDeepLink)}
             className="text-sky-300/70 underline decoration-sky-400/60 underline-offset-4 hover:text-sky-200"
           >
             bobito
