@@ -53,15 +53,14 @@ export const useInitialDashboardRowHeight = (
   useLayoutEffect(() => {
     const left = leftRef.current;
     const right = rightRef.current;
-    if (left === null || right === null) return;
 
     if (measurementKeyRef.current !== measurementKey) {
-      left.style.removeProperty('height');
-      right.style.removeProperty('height');
+      left?.style.removeProperty('height');
+      right?.style.removeProperty('height');
       appliedKeyRef.current = null;
       measurementKeyRef.current = measurementKey;
-      return;
     }
+    if (left === null || right === null) return;
     if (appliedKeyRef.current === measurementKey) return;
     if (!requestsSettled || window.innerWidth < DESKTOP_BREAKPOINT) return;
 

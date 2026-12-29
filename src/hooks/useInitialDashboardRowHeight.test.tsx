@@ -12,6 +12,8 @@ interface RowHeightHarnessProps {
   rightHeight: number;
   anchorSide?: DashboardRowAnchor;
   measurementKey?: string;
+  showLeft?: boolean;
+  showRight?: boolean;
 }
 
 const RowHeightHarness = ({
@@ -20,6 +22,8 @@ const RowHeightHarness = ({
   rightHeight,
   anchorSide,
   measurementKey = '',
+  showLeft = true,
+  showRight = true,
 }: RowHeightHarnessProps) => {
   const { leftRef, rightRef } = useInitialDashboardRowHeight(
     requestsSettled,
@@ -28,8 +32,8 @@ const RowHeightHarness = ({
   );
   return (
     <div>
-      <div ref={leftRef} data-testid="left" data-height={leftHeight} />
-      <div ref={rightRef} data-testid="right" data-height={rightHeight} />
+      {showLeft ? <div ref={leftRef} data-testid="left" data-height={leftHeight} /> : null}
+      {showRight ? <div ref={rightRef} data-testid="right" data-height={rightHeight} /> : null}
     </div>
   );
 };
@@ -152,14 +156,6 @@ describe('useInitialDashboardRowHeight lifecycle', () => {
 
     rerender(
       <RowHeightHarness
-        requestsSettled={false}
-        leftHeight={700}
-        rightHeight={500}
-        measurementKey="guild-2"
-      />
-    );
-    rerender(
-      <RowHeightHarness
         requestsSettled
         leftHeight={700}
         rightHeight={500}
@@ -168,6 +164,30 @@ describe('useInitialDashboardRowHeight lifecycle', () => {
     );
 
     expect(getLeftHeight()).toBe('500px');
+    expect(getRightHeight()).toBe('');
+  });
+
+  it('clears a surviving column when a guild removes its pair', () => {
+    const { rerender } = render(
+      <RowHeightHarness
+        requestsSettled
+        leftHeight={300}
+        rightHeight={600}
+        measurementKey="guild-1"
+      />
+    );
+    expect(getRightHeight()).toBe('300px');
+
+    rerender(
+      <RowHeightHarness
+        requestsSettled
+        leftHeight={300}
+        rightHeight={600}
+        measurementKey="guild-2"
+        showLeft={false}
+      />
+    );
+
     expect(getRightHeight()).toBe('');
   });
 });
