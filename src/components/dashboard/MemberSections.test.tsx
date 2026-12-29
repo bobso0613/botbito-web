@@ -28,6 +28,47 @@ describe('MemberSections', () => {
     expect(screen.getByText('1 z')).toHaveClass('text-emerald-300');
     expect(screen.getByText('-2 z')).toHaveClass('text-red-300');
     expect(screen.getByText('0 z')).toHaveClass('text-slate-300');
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort your stats' }), {
+      target: { value: 'alphabetical-descending' },
+    });
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      expect.stringContaining('Zulu'),
+      expect.stringContaining('Neutral'),
+      expect.stringContaining('Alpha'),
+    ]);
+  });
+
+  it('sorts personal stats by amount in either direction', () => {
+    render(
+      <PersonalStats
+        data={{
+          stats: {
+            personal: [
+              { name: 'Middle', amount: 5, joinedRuns: 1, totalRuns: 1 },
+              { name: 'Highest', amount: 10, joinedRuns: 1, totalRuns: 1 },
+              { name: 'Lowest', amount: -2, joinedRuns: 1, totalRuns: 1 },
+            ],
+            guild: [],
+          },
+        }}
+      />
+    );
+
+    const sort = screen.getByRole('combobox', { name: 'Sort your stats' });
+    fireEvent.change(sort, { target: { value: 'amount-ascending' } });
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      expect.stringContaining('Lowest'),
+      expect.stringContaining('Middle'),
+      expect.stringContaining('Highest'),
+    ]);
+
+    fireEvent.change(sort, { target: { value: 'amount-descending' } });
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      expect.stringContaining('Highest'),
+      expect.stringContaining('Middle'),
+      expect.stringContaining('Lowest'),
+    ]);
   });
 
   it('pluralizes cooldown attempt counts', () => {

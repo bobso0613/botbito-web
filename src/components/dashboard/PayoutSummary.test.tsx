@@ -58,6 +58,10 @@ describe('PayoutSummary', () => {
     expect(screen.getByText('15 z')).toBeInTheDocument();
     expect(screen.getByText('🫙')).toBeInTheDocument();
     expect(screen.getByText('Tips (30d)')).toBeInTheDocument();
+    expect(screen.getByText('Claimable').closest('div')?.parentElement).toHaveClass(
+      'grid-cols-1',
+      'sm:grid-cols-2'
+    );
   });
 
   it('links the configured payout contact', () => {

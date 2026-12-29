@@ -55,7 +55,7 @@ export const GuildSelectionList = ({ guilds }: GuildSelectorProps) => {
     <div
       role="listbox"
       aria-label="Available Discord servers"
-      className="mt-5 grid max-h-72 gap-2 overflow-y-auto px-1 py-1"
+      className="mt-5 grid min-w-0 max-h-72 gap-2 overflow-y-auto px-1 py-1"
     >
       {guilds.map((guild) => (
         <button
@@ -63,12 +63,12 @@ export const GuildSelectionList = ({ guilds }: GuildSelectorProps) => {
           type="button"
           role="option"
           aria-selected={false}
-          className="header-color-glow flex w-full cursor-pointer items-center gap-3 rounded-lg border border-slate-700 bg-slate-950/80 px-4 py-3 text-left text-slate-200 transition-colors hover:border-indigo-400/50 hover:bg-slate-900"
+          className="header-color-glow flex min-w-0 w-full cursor-pointer items-center gap-2 rounded-lg border border-slate-700 bg-slate-950/80 px-3 py-3 text-left text-slate-200 transition-colors hover:border-indigo-400/50 hover:bg-slate-900 sm:gap-3 sm:px-4"
           onClick={() => selectGuild(guild.id)}
         >
           <GuildIcon guild={guild} />
           <span className="min-w-0 flex-1 truncate font-semibold">{guild.name}</span>
-          <span aria-hidden="true" className="text-slate-500">
+          <span aria-hidden="true" className="shrink-0 text-slate-500">
             →
           </span>
         </button>
@@ -143,11 +143,11 @@ export const GuildSelector = ({ guilds }: GuildSelectorProps) => {
                 type="button"
                 role="option"
                 aria-selected={selectedGuildId === guild.id}
-                className="header-color-glow flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-300"
+                className="header-color-glow flex min-w-0 w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-300"
                 onClick={() => selectGuild(guild.id)}
               >
                 <GuildIcon guild={guild} />
-                <span className="truncate">{guild.name}</span>
+                <span className="min-w-0 flex-1 truncate">{guild.name}</span>
               </button>
             </Tooltip>
           ))}

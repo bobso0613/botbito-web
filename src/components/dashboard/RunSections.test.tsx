@@ -69,6 +69,7 @@ describe('RunSections', () => {
     expect(screen.getByRole('link', { name: 'Open Friday Run in Discord' })).toHaveTextContent(
       'Join'
     );
+    expect(screen.getByRole('list')).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto');
     expect(screen.getByText('Friday Run').closest('li')).toHaveClass('bg-yellow-400/15');
     expect(screen.getByText('(starting soon)')).toBeInTheDocument();
   });
@@ -121,6 +122,7 @@ describe('PendingShares', () => {
       'data-discord-app-url',
       'discord://-/channels/guild-1/thread-1'
     );
+    expect(screen.getByRole('list')).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto');
     expect(screen.getByText('Vendor: Bob')).toBeInTheDocument();
   });
 });

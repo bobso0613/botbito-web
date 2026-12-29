@@ -26,6 +26,12 @@ const getAmountClassName = (amount: number) => {
   return 'text-slate-300';
 };
 
+type PersonalStatsSort =
+  | 'alphabetical-ascending'
+  | 'alphabetical-descending'
+  | 'amount-ascending'
+  | 'amount-descending';
+
 const TipTableRow = ({ tip, currentUserId }: { tip: DashboardTip; currentUserId: string }) => {
   const date = parseDashboardDate(tip.timestamp);
   const isSent = tip.from.id === currentUserId;
@@ -55,17 +61,43 @@ const TipTableRow = ({ tip, currentUserId }: { tip: DashboardTip; currentUserId:
 };
 
 /**
- * Renders the authenticated member's alphabetically sorted personal statistics.
+ * Renders the authenticated member's sortable personal statistics.
  * @param root0 - Component properties.
  * @param root0.data - Personal and guild statistics response.
  * @returns Personal statistic rows or an empty state.
  */
-export const PersonalStats = ({ data }: { data: GuildDashboardStats }) =>
-  data.stats.personal.length > 0 ? (
-    <ul className="space-y-3">
-      {[...data.stats.personal]
-        .sort((left, right) => left.name.localeCompare(right.name))
-        .map((stat) => (
+export const PersonalStats = ({ data }: { data: GuildDashboardStats }) => {
+  const [sort, setSort] = useState<PersonalStatsSort>('alphabetical-ascending');
+  const sortedStats = [...data.stats.personal].sort((left, right) => {
+    const comparison =
+      sort.startsWith('alphabetical')
+        ? left.name.localeCompare(right.name)
+        : left.amount - right.amount || left.name.localeCompare(right.name);
+    return sort.endsWith('descending') ? -comparison : comparison;
+  });
+
+  return data.stats.personal.length > 0 ? (
+    <div>
+      <label
+        className="mb-3 flex items-center justify-end gap-2 text-xs text-slate-400"
+        htmlFor="personal-stats-sort"
+      >
+        <span>Sort by</span>
+        <select
+          id="personal-stats-sort"
+          aria-label="Sort your stats"
+          value={sort}
+          className="rounded-md border border-slate-600 bg-slate-900 px-2 py-1.5 text-xs text-slate-200 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20"
+          onChange={(event) => setSort(event.target.value as PersonalStatsSort)}
+        >
+          <option value="alphabetical-ascending">Alphabetical: A–Z</option>
+          <option value="alphabetical-descending">Alphabetical: Z–A</option>
+          <option value="amount-ascending">Amount earned: Low–High</option>
+          <option value="amount-descending">Amount earned: High–Low</option>
+        </select>
+      </label>
+      <ul className="space-y-3">
+        {sortedStats.map((stat) => (
           <li
             key={stat.name}
             className="flex items-center justify-between gap-4 rounded-md border border-white/10 p-2.5"
@@ -84,10 +116,12 @@ export const PersonalStats = ({ data }: { data: GuildDashboardStats }) =>
             </span>
           </li>
         ))}
-    </ul>
+      </ul>
+    </div>
   ) : (
     <p className="py-5 text-center text-sm text-slate-400">No personal stats are available yet.</p>
   );
+};
 
 /**
  * Renders the authenticated member's alphabetically sorted weekly cooldown counters.
