@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { GuildDashboard } from '@/types/api';
 
@@ -126,8 +126,23 @@ beforeEach(() => {
   vi.mocked(getGuildDashboardTips).mockResolvedValue({ tips: [] });
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe('DashboardPage', () => {
   it('renders the personal dashboard and starts each section independently', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function getDashboardRowHeight(this: HTMLElement) {
+        const isPayoutColumn = this.textContent?.includes('💸Payout') === true;
+        const isStatsColumn = this.textContent?.includes('Your stats') === true;
+        let height = 640;
+        if (isPayoutColumn) height = 720;
+        if (isStatsColumn) height = 720;
+        if (this.textContent?.includes('Tips Given/Received') === true) height = 320;
+        return new DOMRect(0, 0, 600, height);
+      }
+    );
     renderPage();
 
     expect(screen.getByText('Hi, Alice! 🙂')).toBeInTheDocument();
@@ -140,10 +155,83 @@ describe('DashboardPage', () => {
     expect(getGuildDashboardStats).toHaveBeenCalledWith('guild-1');
     expect(getGuildDashboardCooldowns).toHaveBeenCalledWith('guild-1');
     expect(getGuildDashboardTips).toHaveBeenCalledWith('guild-1');
+
+    const statsSection = screen.getByText('📊 Your stats').closest('section');
+    const openRunsSection = screen
+      .getByText(`📋 ${guild.guild.name}'s open runs`)
+      .closest('section');
+    const upcomingRunsSection = screen.getByText('📅 Your upcoming runs').closest('section');
+    const cooldownsSection = screen.getByText('⏲️ Your cooldowns').closest('section');
+    const tipsSection = screen.getByText('🫙 Tips Given/Received').closest('section');
+    expect(statsSection?.parentElement).not.toHaveStyle({ height: '640px' });
+    await waitFor(() => {
+      expect(screen.getByText('💸Payout').closest('section')?.parentElement).not.toHaveStyle({
+        height: '720px',
+      });
+      expect(statsSection?.parentElement?.parentElement).not.toHaveStyle({ height: '720px' });
+      expect(tipsSection?.parentElement).toHaveStyle({ height: '640px' });
+      expect(upcomingRunsSection?.parentElement).toHaveStyle({ height: '720px' });
+      expect(openRunsSection?.parentElement).toHaveStyle({ height: '720px' });
+      expect(cooldownsSection?.parentElement).not.toHaveStyle({ height: '640px' });
+    });
+
+    const upcomingRunsColumn = upcomingRunsSection?.parentElement;
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse payout' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse upcoming runs' }));
+    expect(upcomingRunsColumn).toHaveStyle({ height: '720px' });
+  });
+
+  it('smoothly scrolls to selected personal sections and hides the selector on Guild', async () => {
+    const replaceState = vi.spyOn(window.history, 'replaceState').mockImplementation(() => {});
+    renderPage();
+
+    const selector = screen.getByRole('combobox', { name: 'Go to section' });
+    expect(selector).toHaveDisplayValue('Go to section');
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Go to section',
+      'Payout',
+      'Upcoming Runs',
+      'Your Stats',
+      'Currently Vending',
+      'Open Runs',
+      'Tips Given/Received',
+      'Your Cooldowns',
+    ]);
+
+    const statsSection = screen.getByText('📊 Your stats').closest('section');
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(statsSection, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoView,
+    });
+
+    fireEvent.change(selector, { target: { value: 'dashboard-stats' } });
+    fireEvent.change(selector, { target: { value: 'dashboard-stats' } });
+
+    expect(replaceState).toHaveBeenCalledWith(null, '', '#dashboard-stats');
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Guild' }));
+    expect(screen.queryByRole('combobox', { name: 'Go to section' })).not.toBeInTheDocument();
   });
 });
 
 describe('DashboardPage feature availability', () => {
+  it('hides the section selector when no dashboard features are enabled', () => {
+    auth.guilds = [
+      {
+        ...guild.guild,
+        isPayoutEnabled: false,
+        isSignupEnabled: false,
+      },
+    ];
+
+    renderPage();
+
+    expect(screen.queryByRole('combobox', { name: 'Go to section' })).not.toBeInTheDocument();
+  });
+
   it('does not request or render payout features for signup-only guilds', async () => {
     auth.guilds = [{ ...guild.guild, isPayoutEnabled: false }];
     renderPage();
@@ -343,8 +431,20 @@ describe('DashboardPage route and metadata content', () => {
     expect(screen.getByText('Hi, Alice! 😘😍')).toBeInTheDocument();
     const stats = screen.getByText('📊 Your stats').closest('section');
     const groupedSection = stats?.parentElement;
-    expect(groupedSection).toHaveClass('space-y-4');
+    expect(groupedSection).toHaveClass(
+      'grid',
+      'h-full',
+      'min-h-0',
+      'overflow-y-auto',
+      'lg:grid-rows-[auto_minmax(0,1fr)]'
+    );
+    expect(groupedSection).not.toHaveClass('self-stretch');
     expect(stats).not.toHaveClass('lg:col-span-2');
+    const dashboardRow = groupedSection?.parentElement?.parentElement;
+    expect(dashboardRow).toHaveClass('items-start', 'lg:grid-cols-2');
+    expect(dashboardRow?.children).toHaveLength(2);
+    const openRuns = screen.getByText("📋 Test Guild's open runs").closest('section');
+    expect(openRuns).toHaveClass('flex', 'min-h-0', 'flex-col', 'self-stretch');
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
     ).toEqual([

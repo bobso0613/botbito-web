@@ -29,6 +29,7 @@ interface RunItemProps {
 }
 
 const STARTING_SOON_THRESHOLD_MS = 2 * 60 * 60_000;
+const scrollingListClassName = 'min-h-0 flex-1 space-y-3 overflow-y-auto pr-1';
 
 const getRunItemClassName = (isStartingSoon: boolean) =>
   isStartingSoon ? 'border-yellow-400/40 bg-yellow-400/15' : 'border-white/10 bg-white/10';
@@ -125,7 +126,7 @@ export const UpcomingRuns = ({
       (parseDashboardDate(right.timestamp)?.getTime() ?? Number.MAX_SAFE_INTEGER)
   );
   return runs.length > 0 ? (
-    <ul className="max-h-96 space-y-3 overflow-y-auto pr-1">
+    <ul className={scrollingListClassName}>
       {runs.map((run) => (
         <RunItem key={run.id} guildId={guildId} run={run} actionLabel="View" />
       ))}
@@ -160,7 +161,7 @@ export const AvailableRuns = ({
         (parseDashboardDate(right.timestamp)?.getTime() ?? 0)
     );
   return runs.length > 0 ? (
-    <ul className="max-h-96 space-y-3 overflow-y-auto pr-1">
+    <ul className={scrollingListClassName}>
       {runs.map((run) => (
         <RunItem key={run.id} guildId={guildId} run={run} actionLabel="Join" />
       ))}
@@ -187,7 +188,7 @@ export const PendingShares = ({
   data: GuildDashboardPendingShares;
 }) =>
   data.pendingShares.length > 0 ? (
-    <ul className="space-y-3">
+    <ul className={scrollingListClassName}>
       {data.pendingShares.map((share) => {
         const date = parseDashboardDate(share.timestamp);
         const title = getPendingShareTitle(share);

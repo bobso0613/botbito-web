@@ -88,7 +88,7 @@ export const PayoutSummary = ({
   ] as const;
   return (
     <>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {balances.map(({ label, emoji, key, amount, className }) => (
           <div key={key} className={`rounded-md border p-3 ${className}`}>
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider opacity-75">

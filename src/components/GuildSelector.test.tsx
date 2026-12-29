@@ -43,7 +43,7 @@ describe('GuildSelector', () => {
       name: 'A Discord server with a very long name',
     });
     expect(option).toHaveClass('w-full', 'cursor-pointer');
-    expect(option.querySelector('span.truncate')).toBeInTheDocument();
+    expect(option.querySelector('span.truncate')).toHaveClass('min-w-0', 'flex-1');
 
     await user.hover(option);
     expect(screen.getAllByText('A Discord server with a very long name')).toHaveLength(3);
@@ -85,7 +85,11 @@ describe('GuildSelector', () => {
       </MemoryRouter>
     );
 
-    await user.click(screen.getByRole('option', { name: 'Second server' }));
+    const secondServer = screen.getByRole('option', { name: 'Second server' });
+    expect(secondServer).toHaveClass('min-w-0');
+    expect(secondServer.lastElementChild).toHaveClass('shrink-0');
+
+    await user.click(secondServer);
 
     expect(screen.getByRole('button', { name: 'Select Discord server' })).toHaveTextContent(
       'Second server'
