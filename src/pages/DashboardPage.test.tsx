@@ -135,10 +135,11 @@ describe('DashboardPage', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
       function getDashboardRowHeight(this: HTMLElement) {
         const isPayoutColumn = this.textContent?.includes('💸Payout') === true;
-        const isLeftColumn =
-          this.textContent?.includes('Your stats') === true ||
-          this.textContent?.includes('Tips Given/Received') === true;
-        const height = isPayoutColumn ? 720 : isLeftColumn ? 320 : 640;
+        const isStatsColumn = this.textContent?.includes('Your stats') === true;
+        let height = 640;
+        if (isPayoutColumn) height = 720;
+        if (isStatsColumn) height = 720;
+        if (this.textContent?.includes('Tips Given/Received') === true) height = 320;
         return new DOMRect(0, 0, 600, height);
       }
     );
@@ -165,12 +166,12 @@ describe('DashboardPage', () => {
     expect(statsSection?.parentElement).not.toHaveStyle({ height: '640px' });
     await waitFor(() => {
       expect(screen.getByText('💸Payout').closest('section')?.parentElement).not.toHaveStyle({
-        height: '320px',
+        height: '720px',
       });
-      expect(statsSection?.parentElement?.parentElement).not.toHaveStyle({ height: '320px' });
+      expect(statsSection?.parentElement?.parentElement).not.toHaveStyle({ height: '720px' });
       expect(tipsSection?.parentElement).toHaveStyle({ height: '640px' });
       expect(upcomingRunsSection?.parentElement).toHaveStyle({ height: '720px' });
-      expect(openRunsSection?.parentElement).toHaveStyle({ height: '320px' });
+      expect(openRunsSection?.parentElement).toHaveStyle({ height: '720px' });
       expect(cooldownsSection?.parentElement).not.toHaveStyle({ height: '640px' });
     });
 
@@ -205,8 +206,10 @@ describe('DashboardPage', () => {
     });
 
     fireEvent.change(selector, { target: { value: 'dashboard-stats' } });
+    fireEvent.change(selector, { target: { value: 'dashboard-stats' } });
 
     expect(replaceState).toHaveBeenCalledWith(null, '', '#dashboard-stats');
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
 
     fireEvent.click(screen.getByRole('tab', { name: 'Guild' }));
@@ -215,6 +218,20 @@ describe('DashboardPage', () => {
 });
 
 describe('DashboardPage feature availability', () => {
+  it('hides the section selector when no dashboard features are enabled', () => {
+    auth.guilds = [
+      {
+        ...guild.guild,
+        isPayoutEnabled: false,
+        isSignupEnabled: false,
+      },
+    ];
+
+    renderPage();
+
+    expect(screen.queryByRole('combobox', { name: 'Go to section' })).not.toBeInTheDocument();
+  });
+
   it('does not request or render payout features for signup-only guilds', async () => {
     auth.guilds = [{ ...guild.guild, isPayoutEnabled: false }];
     renderPage();
@@ -414,7 +431,13 @@ describe('DashboardPage route and metadata content', () => {
     expect(screen.getByText('Hi, Alice! 😘😍')).toBeInTheDocument();
     const stats = screen.getByText('📊 Your stats').closest('section');
     const groupedSection = stats?.parentElement;
-    expect(groupedSection).toHaveClass('grid', 'lg:grid-rows-[auto_minmax(0,1fr)]');
+    expect(groupedSection).toHaveClass(
+      'grid',
+      'h-full',
+      'min-h-0',
+      'overflow-y-auto',
+      'lg:grid-rows-[auto_minmax(0,1fr)]'
+    );
     expect(groupedSection).not.toHaveClass('self-stretch');
     expect(stats).not.toHaveClass('lg:col-span-2');
     const dashboardRow = groupedSection?.parentElement?.parentElement;

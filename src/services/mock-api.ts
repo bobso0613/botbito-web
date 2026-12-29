@@ -15,7 +15,7 @@ const instanceNames = [
 export const getMockAvailableRuns = (): GuildDashboardAvailableRuns => ({
   availableRuns: Array.from({ length: 25 }, (_, index) => {
     const slotCount = 18 + (index % 7);
-    const signupCount = 8 + ((index * 3) % 17);
+    const signupCount = Math.min(slotCount, 8 + ((index * 3) % 17));
     const startsAt = Date.now() + (index + 1) * 45 * 60 * 1000;
     return {
       id: `mock-run-${index + 1}`,

@@ -126,7 +126,7 @@ export const UpcomingRuns = ({
       (parseDashboardDate(right.timestamp)?.getTime() ?? Number.MAX_SAFE_INTEGER)
   );
   return runs.length > 0 ? (
-    <ul className="max-h-96 space-y-3 overflow-y-auto pr-1">
+    <ul className={scrollingListClassName}>
       {runs.map((run) => (
         <RunItem key={run.id} guildId={guildId} run={run} actionLabel="View" />
       ))}

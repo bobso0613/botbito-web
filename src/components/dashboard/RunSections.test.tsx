@@ -32,7 +32,7 @@ describe('RunSections', () => {
       'data-discord-app-url',
       'discord://-/channels/guild-1/channel-1'
     );
-    expect(screen.getByRole('list')).toHaveClass('max-h-96', 'overflow-y-auto');
+    expect(screen.getByRole('list')).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto');
     const item = screen.getByText('Friday Run').closest('li');
     expect(item).toHaveClass('bg-yellow-400/15', 'border-yellow-400/40');
     expect(screen.getByText(/\(in 1 hour 30 mins\)/)).toHaveClass('text-yellow-300');

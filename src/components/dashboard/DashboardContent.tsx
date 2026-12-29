@@ -1,10 +1,10 @@
 import { type ReactElement, useState } from 'react';
 
+import type { DashboardSectionState } from '../../hooks/useDashboardSection';
 import {
   type DashboardRowAnchor,
   useInitialDashboardRowHeight,
 } from '../../hooks/useInitialDashboardRowHeight';
-import type { DashboardSectionState } from '../../hooks/useDashboardSection';
 import type {
   BotbitoGuild,
   GuildDashboardAvailableRuns,
@@ -77,25 +77,28 @@ const DashboardRow = ({
   right,
   requestsSettled,
   anchorSide,
+  measurementKey,
 }: {
   left: ReactElement | null;
   right: ReactElement | null;
   requestsSettled: boolean;
   anchorSide?: DashboardRowAnchor;
+  measurementKey: string;
 }) => {
   const { leftRef, rightRef } = useInitialDashboardRowHeight(
     requestsSettled && left !== null && right !== null,
-    anchorSide
+    anchorSide,
+    measurementKey
   );
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-x-8">
       {left === null ? null : (
-        <div ref={leftRef} className="grid min-w-0">
+        <div ref={leftRef} className="grid min-h-0 min-w-0 overflow-hidden">
           {left}
         </div>
       )}
       {right === null ? null : (
-        <div ref={rightRef} className="grid min-w-0">
+        <div ref={rightRef} className="grid min-h-0 min-w-0 overflow-hidden">
           {right}
         </div>
       )}
@@ -131,6 +134,7 @@ const PayoutDashboardRow = ({
     <DashboardRow
       requestsSettled={!payouts.loading && !tips.loading && !upcomingRuns.loading}
       anchorSide="left"
+      measurementKey={guild.id}
       left={left}
       right={right}
     />
@@ -145,9 +149,11 @@ const RunsDashboardRow = ({
 }: PersonalDashboardProps) => (
   <DashboardRow
     requestsSettled={!stats.loading && !pendingShares.loading && !availableRuns.loading}
+    anchorSide="left"
+    measurementKey={guild.id}
     left={
       guild.isPayoutEnabled ? (
-        <div className="grid gap-4 lg:grid-rows-[auto_minmax(0,1fr)]">
+        <div className="grid h-full min-h-0 gap-4 overflow-y-auto lg:grid-rows-[auto_minmax(0,1fr)]">
           <DashboardResource
             id="dashboard-stats"
             title="📊 Your stats"
@@ -193,6 +199,7 @@ const CooldownDashboardRow = ({ guild, userId, cooldowns, tips }: PersonalDashbo
   <DashboardRow
     requestsSettled={!tips.loading && !cooldowns.loading}
     anchorSide="right"
+    measurementKey={guild.id}
     left={
       guild.isPayoutEnabled ? (
         <DashboardResource
@@ -235,11 +242,9 @@ const PersonalDashboard = (props: PersonalDashboardProps) => (
 
 const DashboardSectionSelector = ({
   guild,
-  selectedSection,
   onSelect,
 }: {
   guild: BotbitoGuild;
-  selectedSection: string;
   onSelect: (sectionId: string) => void;
 }) => {
   const options = personalSectionOptions.filter(
@@ -247,10 +252,12 @@ const DashboardSectionSelector = ({
       (option.feature === 'payout' && guild.isPayoutEnabled) ||
       (option.feature === 'signup' && guild.isSignupEnabled)
   );
+  if (options.length === 0) return null;
+
   return (
     <select
       aria-label="Go to section"
-      value={selectedSection}
+      value=""
       className="mb-1 max-w-48 rounded-md border border-slate-600 bg-slate-900 px-2 py-1.5 text-xs text-slate-200 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20 sm:text-sm"
       onChange={(event) => onSelect(event.target.value)}
     >
@@ -273,10 +280,8 @@ const DashboardSectionSelector = ({
  */
 export const DashboardContent = (props: DashboardContentProps) => {
   const [activeTab, setActiveTab] = useState<'personal' | 'guild'>('personal');
-  const [selectedSection, setSelectedSection] = useState('');
   const { guild, userDisplayName, userId, ...personalProps } = props;
   const scrollToSection = (sectionId: string) => {
-    setSelectedSection(sectionId);
     const section = document.getElementById(sectionId);
     if (section === null) return;
     window.history.replaceState(null, '', `#${sectionId}`);
@@ -319,7 +324,6 @@ export const DashboardContent = (props: DashboardContentProps) => {
         {activeTab === 'personal' ? (
           <DashboardSectionSelector
             guild={guild}
-            selectedSection={selectedSection}
             onSelect={scrollToSection}
           />
         ) : null}

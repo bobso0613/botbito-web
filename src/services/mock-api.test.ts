@@ -17,6 +17,7 @@ describe('getMockAvailableRuns', () => {
     expect(new Set(availableRuns.map((run) => run.id)).size).toBe(25);
     expect(availableRuns.every((run) => Number(run.timestamp) > before)).toBe(true);
     expect(availableRuns.some((run) => (run.signupCount ?? 0) < (run.slotCount ?? 0))).toBe(true);
+    expect(availableRuns.every((run) => (run.signupCount ?? 0) <= (run.slotCount ?? 0))).toBe(true);
   });
 
   it('bypasses the available-runs request when local mocking is enabled', async () => {
