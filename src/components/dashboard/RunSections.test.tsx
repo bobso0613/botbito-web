@@ -125,4 +125,16 @@ describe('PendingShares', () => {
     expect(screen.getByRole('list')).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto');
     expect(screen.getByText('Vendor: Bob')).toBeInTheDocument();
   });
+
+  it('shows unavailable personal identity instead of an empty balance', () => {
+    render(
+      <PendingShares
+        guildId="guild-1"
+        data={{ personalAvailable: false, pendingShares: [] }}
+      />
+    );
+
+    expect(screen.getByText('Pending shares unavailable.')).toBeInTheDocument();
+    expect(screen.queryByText('No pending shares right now.')).not.toBeInTheDocument();
+  });
 });
