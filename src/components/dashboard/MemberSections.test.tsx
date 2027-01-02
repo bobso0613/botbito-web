@@ -100,6 +100,52 @@ describe('MemberSections', () => {
     expect(screen.getByText('0 of 1 attempt')).toBeInTheDocument();
     expect(screen.getByText('1 run')).toBeInTheDocument();
   });
+
+  it('marks exhausted attempts with amber text and strikethrough', () => {
+    render(
+      <Cooldowns
+        data={{
+          cooldowns: {
+            rangeStart: null,
+            rangeEnd: null,
+            instances: [
+              {
+                name: 'Below',
+                attempts: 1,
+                maximumAttempts: 2,
+                availableAt: null,
+              },
+              {
+                name: 'At limit',
+                attempts: 2,
+                maximumAttempts: 2,
+                availableAt: null,
+              },
+              {
+                name: 'Beyond limit',
+                attempts: 3,
+                maximumAttempts: 2,
+                availableAt: null,
+              },
+              {
+                name: 'Unlimited',
+                attempts: 4,
+                maximumAttempts: 0,
+                availableAt: null,
+              },
+            ],
+          },
+        }}
+      />
+    );
+
+    expect(screen.getByText('1 of 2 attempts')).toHaveClass('text-emerald-300');
+    expect(screen.getByText('1 of 2 attempts')).not.toHaveClass('line-through');
+    expect(screen.getByText('2 of 2 attempts')).toHaveClass('text-amber-300', 'line-through');
+    expect(screen.getByText('3 of 2 attempts')).toHaveClass('text-amber-300', 'line-through');
+    expect(screen.getByText('4 runs')).toHaveClass('text-emerald-300');
+    expect(screen.getByText('4 runs')).not.toHaveClass('line-through');
+  });
 });
 
 describe('TipHistory', () => {

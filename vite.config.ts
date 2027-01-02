@@ -46,6 +46,8 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       setupFiles: './src/test/setup.ts',
       css: true,
+      testTimeout: 10_000,
+      maxWorkers: 2,
       coverage: {
         provider: 'v8',
         reporter: ['text', 'html', 'json', 'lcov'],

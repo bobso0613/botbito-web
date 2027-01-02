@@ -216,7 +216,7 @@ export interface GuildDashboard {
       id: string;
       tag: string;
     } | null;
-    /** Current user's payout row, or `null` if no row is applicable. */
+    /** Current user's payout row, or `null` when identity/data is unavailable. */
     personal: PayoutMember | null;
     members: PayoutMember[];
     totalPending: number;

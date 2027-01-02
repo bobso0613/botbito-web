@@ -27,10 +27,7 @@ const getAmountClassName = (amount: number) => {
 };
 
 type PersonalStatsSort =
-  | 'alphabetical-ascending'
-  | 'alphabetical-descending'
-  | 'amount-ascending'
-  | 'amount-descending';
+  'alphabetical-ascending' | 'alphabetical-descending' | 'amount-ascending' | 'amount-descending';
 
 const TipTableRow = ({ tip, currentUserId }: { tip: DashboardTip; currentUserId: string }) => {
   const date = parseDashboardDate(tip.timestamp);
@@ -69,10 +66,9 @@ const TipTableRow = ({ tip, currentUserId }: { tip: DashboardTip; currentUserId:
 export const PersonalStats = ({ data }: { data: GuildDashboardStats }) => {
   const [sort, setSort] = useState<PersonalStatsSort>('alphabetical-ascending');
   const sortedStats = [...data.stats.personal].sort((left, right) => {
-    const comparison =
-      sort.startsWith('alphabetical')
-        ? left.name.localeCompare(right.name)
-        : left.amount - right.amount || left.name.localeCompare(right.name);
+    const comparison = sort.startsWith('alphabetical')
+      ? left.name.localeCompare(right.name)
+      : left.amount - right.amount || left.name.localeCompare(right.name);
     return sort.endsWith('descending') ? -comparison : comparison;
   });
 
@@ -144,7 +140,7 @@ export const Cooldowns = ({ data }: { data: GuildDashboardCooldowns }) => (
               <p
                 className={`mt-2 text-sm font-bold ${
                   cooldown.maximumAttempts > 0 && cooldown.attempts >= cooldown.maximumAttempts
-                    ? 'text-amber-300'
+                    ? 'line-through text-amber-300'
                     : 'text-emerald-300'
                 }`}
               >

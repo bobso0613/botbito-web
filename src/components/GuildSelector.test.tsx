@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
@@ -6,6 +6,60 @@ import { describe, expect, it } from 'vitest';
 import { GuildSelectionList, GuildSelector } from './GuildSelector';
 
 describe('GuildSelector', () => {
+  it('sorts both guild lists alphabetically without mutating input', async () => {
+    const user = userEvent.setup();
+    const guilds = ['Zulu', 'alpha', 'Bravo'].map((name, index) => ({
+      id: `guild-${index}`,
+      name,
+      iconUrl: null,
+      isPayoutEnabled: true,
+      isSignupEnabled: true,
+      permissions: { administrator: false, manageGuild: false },
+    }));
+    const originalOrder = guilds.map((guild) => guild.id);
+
+    render(
+      <MemoryRouter initialEntries={['/guilds']}>
+        <Routes>
+          <Route
+            path="/guilds"
+            element={
+              <>
+                <GuildSelector guilds={guilds} />
+                <GuildSelectionList guilds={guilds} />
+              </>
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const selectionList = screen.getByRole('listbox', { name: 'Available Discord servers' });
+    expect(
+      within(selectionList)
+        .getAllByRole('option')
+        .map((option) => option.textContent)
+    ).toEqual([
+      expect.stringContaining('alpha'),
+      expect.stringContaining('Bravo'),
+      expect.stringContaining('Zulu'),
+    ]);
+
+    await user.click(screen.getByRole('button', { name: 'Select Discord server' }));
+    const dropdown = screen.getByRole('listbox', { name: 'Discord servers' });
+    expect(
+      within(dropdown)
+        .getAllByRole('option')
+        .slice(1)
+        .map((option) => option.textContent)
+    ).toEqual([
+      expect.stringContaining('alpha'),
+      expect.stringContaining('Bravo'),
+      expect.stringContaining('Zulu'),
+    ]);
+    expect(guilds.map((guild) => guild.id)).toEqual(originalOrder);
+  });
+
   it('uses server wording and shows full server names in tooltips', async () => {
     const user = userEvent.setup();
     render(

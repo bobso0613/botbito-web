@@ -56,26 +56,28 @@ export const PayoutSummary = ({
   currentUserId: string;
 }) => {
   const personal = data.payout.personal;
+  const personalAmount = (amount: number | undefined) =>
+    personal === null ? 'Unavailable' : formatZeny(amount ?? 0);
   const balances = [
     {
       label: 'Claimable',
       emoji: '💰',
       key: 'shareReady',
-      amount: formatZeny(personal?.shareReady ?? 0),
+      amount: personalAmount(personal?.shareReady),
       className: 'border-yellow-400/30 bg-yellow-400/30 text-yellow-100',
     },
     {
       label: 'Pending',
       emoji: '⏳',
       key: 'pending',
-      amount: formatZeny(personal?.pending ?? 0),
+      amount: personalAmount(personal?.pending),
       className: 'border-violet-400/30 bg-violet-400/30 text-violet-100',
     },
     {
       label: 'Distributed',
       emoji: '✅',
       key: 'distributed',
-      amount: formatZeny(personal?.distributed ?? 0),
+      amount: personalAmount(personal?.distributed),
       className: 'border-green-400/30 bg-green-400/30 text-green-100',
     },
     {
