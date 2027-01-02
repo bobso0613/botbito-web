@@ -187,7 +187,7 @@ export const PendingShares = ({
   guildId: string;
   data: GuildDashboardPendingShares;
 }) =>
-  data.pendingShares.length > 0 ? (
+  data.personalAvailable !== false ? data.pendingShares.length > 0 ? (
     <ul className={scrollingListClassName}>
       {data.pendingShares.map((share) => {
         const date = parseDashboardDate(share.timestamp);
@@ -234,4 +234,6 @@ export const PendingShares = ({
     </ul>
   ) : (
     <p className="py-5 text-center text-sm text-slate-400">No pending shares right now.</p>
+  ) : (
+    <p className="py-5 text-center text-sm text-slate-400">Pending shares unavailable.</p>
   );

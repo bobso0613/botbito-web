@@ -190,6 +190,8 @@ export type GuildDashboardUpcomingRuns = {
 };
 export type GuildDashboardPendingShares = {
   pendingShares: PendingShare[];
+  /** Missing from older bot responses means the personal data is available. */
+  personalAvailable?: boolean;
 };
 export type GuildDashboardAvailableRuns = {
   availableRuns: DashboardRun[];
@@ -226,7 +228,7 @@ export interface GuildDashboard {
   signups: SignupSheetSummary[];
   exports: ExportSummary[];
   stats: {
-    personal: StatEntry[];
+    personal: StatEntry[] | null;
     guild: StatEntry[];
   };
   settings: {

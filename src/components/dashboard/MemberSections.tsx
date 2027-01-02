@@ -65,6 +65,9 @@ const TipTableRow = ({ tip, currentUserId }: { tip: DashboardTip; currentUserId:
  */
 export const PersonalStats = ({ data }: { data: GuildDashboardStats }) => {
   const [sort, setSort] = useState<PersonalStatsSort>('alphabetical-ascending');
+  if (data.stats.personal === null) {
+    return <p className="py-5 text-center text-sm text-slate-400">Personal stats unavailable.</p>;
+  }
   const sortedStats = [...data.stats.personal].sort((left, right) => {
     const comparison = sort.startsWith('alphabetical')
       ? left.name.localeCompare(right.name)

@@ -4,6 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { Cooldowns, PersonalStats, TipHistory } from './MemberSections';
 
 describe('MemberSections', () => {
+  it('shows unavailable personal stats distinctly from an empty result', () => {
+    render(<PersonalStats data={{ stats: { personal: null, guild: [] } }} />);
+
+    expect(screen.getByText('Personal stats unavailable.')).toBeInTheDocument();
+    expect(screen.queryByText('No personal stats are available yet.')).not.toBeInTheDocument();
+  });
+
   it('sorts personal stats alphabetically', () => {
     render(
       <PersonalStats
