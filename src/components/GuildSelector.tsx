@@ -14,6 +14,13 @@ export interface GuildSelectorProps {
   guilds: BotbitoGuild[];
 }
 
+const sortGuildsByName = (guilds: readonly BotbitoGuild[]): BotbitoGuild[] =>
+  [...guilds].sort(
+    (left, right) =>
+      left.name.localeCompare(right.name, undefined, { sensitivity: 'base' }) ||
+      left.id.localeCompare(right.id)
+  );
+
 const GuildIcon = ({ guild }: { guild: BotbitoGuild }) =>
   guild.iconUrl !== null && guild.iconUrl !== '' ? (
     <img src={guild.iconUrl} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
@@ -57,7 +64,7 @@ export const GuildSelectionList = ({ guilds }: GuildSelectorProps) => {
       aria-label="Available Discord servers"
       className="mt-5 grid min-w-0 max-h-72 gap-2 overflow-y-auto px-1 py-1"
     >
-      {guilds.map((guild) => (
+      {sortGuildsByName(guilds).map((guild) => (
         <button
           key={guild.id}
           type="button"
@@ -132,7 +139,7 @@ export const GuildSelector = ({ guilds }: GuildSelectorProps) => {
           >
             Choose a Discord server
           </button>
-          {guilds.map((guild) => (
+          {sortGuildsByName(guilds).map((guild) => (
             <Tooltip
               key={guild.id}
               content={guild.name}
